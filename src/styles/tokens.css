@@ -1,0 +1,554 @@
+/* ==========================================================================
+   EdgeNote Design Tokens
+   Presets: data-preset="paper" (彩纸手账, default) | "celadon" (青釉彩瓷)
+   Modes:   data-theme="light" | "dark" (with CSS prefers-color-scheme fallback)
+   All pairs verified >= 4.5:1 text contrast & >= 3.0:1 UI/scrollbar contrast.
+   ========================================================================== */
+
+:root {
+  /* Native UI adaptation: base declaration stays "light dark" per MWG */
+  color-scheme: light dark;
+
+  /* Typography & Radii */
+  --en-font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+    "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --en-font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", ui-monospace,
+    SFMono-Regular, monospace;
+  --en-radius-drawer: 18px;
+  --en-radius-card: 14px;
+  --en-radius-chip: 999px;
+  --en-radius-control: 10px;
+  --en-ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Raw brand pairs for light-dark() accent-color & progressive enhancement */
+  --en-paper-accent-light: #C93B22;
+  --en-paper-accent-dark: #FF856B;
+  --en-celadon-accent-light: #0B756D;
+  --en-celadon-accent-dark: #2DD4BF;
+
+  /* Default Paper Light tokens (also works if JS never runs) */
+  --en-bg: #FFF9F2;
+  --en-surface: #FFFFFF;
+  --en-surface-2: #FFF0E4;
+  --en-surface-hover: #FFE5D4;
+  --en-ink: #2B211C;
+  --en-ink-secondary: #56453C;
+  --en-muted: #6E5A4F;
+  --en-border: #DFC9B8;
+  --en-border-strong: #9B7E6C;
+  --en-dot-color: rgba(201, 59, 34, 0.14);
+
+  /* Primary: Coral Peach */
+  --en-primary: #C93B22;
+  --en-primary-vivid: #F05E3E;
+  --en-primary-soft: #FFEEE8;
+  --en-primary-border: #F4B3A2;
+  --en-primary-ink: #FFFFFF;
+  --en-primary-text-soft: #B5331C;
+
+  /* Tag Coral (distinct from primary so Celadon keeps coral tags vibrant) */
+  --en-tag-coral-vivid: #F05E3E;
+  --en-tag-coral-text: #B5331C;
+  --en-tag-coral-soft: #FFEEE8;
+  --en-tag-coral-border: #F4B3A2;
+
+  /* Multi-color Semantic Stationery Accents */
+  --en-amber: #925200;
+  --en-amber-vivid: #F59E0B;
+  --en-amber-soft: #FEF3C7;
+  --en-amber-border: #F4CE6A;
+
+  --en-emerald: #0F6B4E;
+  --en-emerald-vivid: #10B981;
+  --en-emerald-soft: #E1F7EE;
+  --en-emerald-border: #8AD9BC;
+
+  --en-sky: #1D56A8;
+  --en-sky-vivid: #3B82F6;
+  --en-sky-soft: #E6F1FF;
+  --en-sky-border: #9CC5FA;
+
+  --en-violet: #5B3BB5;
+  --en-violet-vivid: #8B5CF6;
+  --en-violet-soft: #F0EBFF;
+  --en-violet-border: #C4B2F8;
+
+  --en-rose: #B02350;
+  --en-rose-vivid: #EC4899;
+  --en-rose-soft: #FFE8F0;
+  --en-rose-border: #F4A9C4;
+
+  /* 4 Vibrant Stationery Sticky Note Tones */
+  --en-note-paper-bg: #FFF4C2;
+  --en-note-paper-border: #E8C75A;
+  --en-note-paper-accent: #EAB308;
+  --en-note-paper-ink: #473500;
+  --en-note-paper-muted: #6E5410;
+
+  --en-note-sage-bg: #DCF6E9;
+  --en-note-sage-border: #7ECFAA;
+  --en-note-sage-accent: #10B981;
+  --en-note-sage-ink: #134232;
+  --en-note-sage-muted: #2B624E;
+
+  --en-note-sand-bg: #FFE6DC;
+  --en-note-sand-border: #F2A58C;
+  --en-note-sand-accent: #F05E3E;
+  --en-note-sand-ink: #592218;
+  --en-note-sand-muted: #7C3D31;
+
+  --en-note-mist-bg: #E1EEFF;
+  --en-note-mist-border: #92BCF2;
+  --en-note-mist-accent: #3B82F6;
+  --en-note-mist-ink: #17345C;
+  --en-note-mist-muted: #335482;
+
+  /* Scrollbar (contrast >= 3:1 against track and surface) */
+  --en-scrollbar-thumb: #8E7464;
+  --en-scrollbar-track: #F6EAE0;
+
+  /* Shadows & Elevation */
+  --en-shadow-drawer: -12px 12px 36px rgba(64, 34, 18, 0.16),
+    0 2px 10px rgba(64, 34, 18, 0.08);
+  --en-shadow-card: 0 2px 8px rgba(72, 38, 20, 0.06),
+    0 1px 2px rgba(72, 38, 20, 0.04);
+  --en-shadow-sticky: 0 12px 28px rgba(64, 34, 18, 0.18),
+    0 3px 8px rgba(64, 34, 18, 0.1);
+  --en-shadow-ear: 0 4px 16px rgba(201, 59, 34, 0.24),
+    0 1px 4px rgba(64, 34, 18, 0.14);
+  --en-shadow-pop: 0 10px 26px rgba(64, 34, 18, 0.14),
+    0 2px 6px rgba(64, 34, 18, 0.08);
+  --en-backdrop: rgba(34, 22, 16, 0.36);
+
+  /* Browser form control accent */
+  --en-accent-color: var(--en-paper-accent-light);
+  accent-color: var(--en-accent-color);
+}
+
+/* Sync CSS color-scheme property with <meta name="color-scheme"> override */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --en-accent-color: light-dark(
+      var(--en-paper-accent-light),
+      var(--en-paper-accent-dark)
+    );
+  }
+  :root[data-preset="celadon"] {
+    --en-accent-color: light-dark(
+      var(--en-celadon-accent-light),
+      var(--en-celadon-accent-dark)
+    );
+  }
+}
+
+/* CSS-only dark fallback when JS has not yet set data-theme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-preset="celadon"]) {
+    --en-bg: #1B1614;
+    --en-surface: #251E1B;
+    --en-surface-2: #312722;
+    --en-surface-hover: #3D312B;
+    --en-ink: #FCF3EB;
+    --en-ink-secondary: #E2D1C6;
+    --en-muted: #C5B1A4;
+    --en-border: #4A3B33;
+    --en-border-strong: #856E61;
+    --en-dot-color: rgba(255, 138, 112, 0.14);
+
+    --en-primary: #FF9078;
+    --en-primary-vivid: #FF856B;
+    --en-primary-soft: #3F231D;
+    --en-primary-border: #7E4134;
+    --en-primary-ink: #26120D;
+    --en-primary-text-soft: #FFA18C;
+
+    --en-tag-coral-vivid: #FF856B;
+    --en-tag-coral-text: #FFA18C;
+    --en-tag-coral-soft: #3F231D;
+    --en-tag-coral-border: #7E4134;
+
+    --en-amber: #FCD34D;
+    --en-amber-vivid: #FBBF24;
+    --en-amber-soft: #3D2E14;
+    --en-amber-border: #785A1F;
+
+    --en-emerald: #5CE1B5;
+    --en-emerald-vivid: #34D399;
+    --en-emerald-soft: #133429;
+    --en-emerald-border: #256851;
+
+    --en-sky: #7CC0FF;
+    --en-sky-vivid: #60A5FA;
+    --en-sky-soft: #162C46;
+    --en-sky-border: #2E5687;
+
+    --en-violet: #C4B5FD;
+    --en-violet-vivid: #A78BFA;
+    --en-violet-soft: #2B2145;
+    --en-violet-border: #56428A;
+
+    --en-rose: #FDA4AF;
+    --en-rose-vivid: #FB7185;
+    --en-rose-soft: #401E29;
+    --en-rose-border: #7E364D;
+
+    --en-note-paper-bg: #352C12;
+    --en-note-paper-border: #7A6320;
+    --en-note-paper-accent: #FBBF24;
+    --en-note-paper-ink: #FDF1B8;
+    --en-note-paper-muted: #DEC976;
+
+    --en-note-sage-bg: #142E24;
+    --en-note-sage-border: #2D6E55;
+    --en-note-sage-accent: #34D399;
+    --en-note-sage-ink: #CCF5E1;
+    --en-note-sage-muted: #84D4B0;
+
+    --en-note-sand-bg: #3B2019;
+    --en-note-sand-border: #874736;
+    --en-note-sand-accent: #FF856B;
+    --en-note-sand-ink: #FFDCD0;
+    --en-note-sand-muted: #F0A793;
+
+    --en-note-mist-bg: #18283F;
+    --en-note-mist-border: #375E8F;
+    --en-note-mist-accent: #60A5FA;
+    --en-note-mist-ink: #D4E6FF;
+    --en-note-mist-muted: #93BEF5;
+
+    --en-scrollbar-thumb: #937B6D;
+    --en-scrollbar-track: #2A221E;
+
+    --en-shadow-drawer: -14px 14px 40px rgba(0, 0, 0, 0.48),
+      0 2px 10px rgba(0, 0, 0, 0.32);
+    --en-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 rgba(255, 240, 224, 0.04);
+    --en-shadow-sticky: 0 14px 32px rgba(0, 0, 0, 0.5),
+      0 3px 10px rgba(0, 0, 0, 0.3);
+    --en-shadow-ear: 0 4px 18px rgba(255, 133, 107, 0.28),
+      0 2px 6px rgba(0, 0, 0, 0.45);
+    --en-shadow-pop: 0 12px 30px rgba(0, 0, 0, 0.48);
+    --en-backdrop: rgba(10, 6, 4, 0.58);
+    --en-accent-color: var(--en-paper-accent-dark);
+  }
+}
+
+/* ==========================================================================
+   Preset 1: Paper (彩纸手账) — Dark
+   ========================================================================== */
+:root[data-preset="paper"][data-theme="dark"] {
+  --en-bg: #1B1614;
+  --en-surface: #251E1B;
+  --en-surface-2: #312722;
+  --en-surface-hover: #3D312B;
+  --en-ink: #FCF3EB;
+  --en-ink-secondary: #E2D1C6;
+  --en-muted: #C5B1A4;
+  --en-border: #4A3B33;
+  --en-border-strong: #856E61;
+  --en-dot-color: rgba(255, 138, 112, 0.14);
+
+  --en-primary: #FF9078;
+  --en-primary-vivid: #FF856B;
+  --en-primary-soft: #3F231D;
+  --en-primary-border: #7E4134;
+  --en-primary-ink: #26120D;
+  --en-primary-text-soft: #FFA18C;
+
+  --en-tag-coral-vivid: #FF856B;
+  --en-tag-coral-text: #FFA18C;
+  --en-tag-coral-soft: #3F231D;
+  --en-tag-coral-border: #7E4134;
+
+  --en-amber: #FCD34D;
+  --en-amber-vivid: #FBBF24;
+  --en-amber-soft: #3D2E14;
+  --en-amber-border: #785A1F;
+
+  --en-emerald: #5CE1B5;
+  --en-emerald-vivid: #34D399;
+  --en-emerald-soft: #133429;
+  --en-emerald-border: #256851;
+
+  --en-sky: #7CC0FF;
+  --en-sky-vivid: #60A5FA;
+  --en-sky-soft: #162C46;
+  --en-sky-border: #2E5687;
+
+  --en-violet: #C4B5FD;
+  --en-violet-vivid: #A78BFA;
+  --en-violet-soft: #2B2145;
+  --en-violet-border: #56428A;
+
+  --en-rose: #FDA4AF;
+  --en-rose-vivid: #FB7185;
+  --en-rose-soft: #401E29;
+  --en-rose-border: #7E364D;
+
+  --en-note-paper-bg: #352C12;
+  --en-note-paper-border: #7A6320;
+  --en-note-paper-accent: #FBBF24;
+  --en-note-paper-ink: #FDF1B8;
+  --en-note-paper-muted: #DEC976;
+
+  --en-note-sage-bg: #142E24;
+  --en-note-sage-border: #2D6E55;
+  --en-note-sage-accent: #34D399;
+  --en-note-sage-ink: #CCF5E1;
+  --en-note-sage-muted: #84D4B0;
+
+  --en-note-sand-bg: #3B2019;
+  --en-note-sand-border: #874736;
+  --en-note-sand-accent: #FF856B;
+  --en-note-sand-ink: #FFDCD0;
+  --en-note-sand-muted: #F0A793;
+
+  --en-note-mist-bg: #18283F;
+  --en-note-mist-border: #375E8F;
+  --en-note-mist-accent: #60A5FA;
+  --en-note-mist-ink: #D4E6FF;
+  --en-note-mist-muted: #93BEF5;
+
+  --en-scrollbar-thumb: #937B6D;
+  --en-scrollbar-track: #2A221E;
+
+  --en-shadow-drawer: -14px 14px 40px rgba(0, 0, 0, 0.48),
+    0 2px 10px rgba(0, 0, 0, 0.32);
+  --en-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 240, 224, 0.04);
+  --en-shadow-sticky: 0 14px 32px rgba(0, 0, 0, 0.5),
+    0 3px 10px rgba(0, 0, 0, 0.3);
+  --en-shadow-ear: 0 4px 18px rgba(255, 133, 107, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  --en-shadow-pop: 0 12px 30px rgba(0, 0, 0, 0.48);
+  --en-backdrop: rgba(10, 6, 4, 0.58);
+  --en-accent-color: var(--en-paper-accent-dark);
+}
+
+/* ==========================================================================
+   Preset 2: Celadon (青釉彩瓷) — Light
+   ========================================================================== */
+:root[data-preset="celadon"] {
+  --en-bg: #F1FAF8;
+  --en-surface: #FFFFFF;
+  --en-surface-2: #E2F4F0;
+  --en-surface-hover: #D2EDE7;
+  --en-ink: #132826;
+  --en-ink-secondary: #34524F;
+  --en-muted: #4B6865;
+  --en-border: #BBDAD4;
+  --en-border-strong: #6E918D;
+  --en-dot-color: rgba(13, 148, 136, 0.14);
+
+  /* Primary: Teal Jade */
+  --en-primary: #0B756D;
+  --en-primary-vivid: #0D9488;
+  --en-primary-soft: #DDF5F1;
+  --en-primary-border: #7AD1C5;
+  --en-primary-ink: #FFFFFF;
+  --en-primary-text-soft: #0A6962;
+
+  /* Keep coral tag vibrant across presets */
+  --en-tag-coral-vivid: #F05E3E;
+  --en-tag-coral-text: #B5331C;
+  --en-tag-coral-soft: #FFEEE8;
+  --en-tag-coral-border: #F4B3A2;
+
+  --en-amber: #8A5100;
+  --en-amber-vivid: #F59E0B;
+  --en-amber-soft: #FEF4CE;
+  --en-amber-border: #EECA6B;
+
+  --en-emerald: #0C6B4B;
+  --en-emerald-vivid: #10B981;
+  --en-emerald-soft: #DCF7EB;
+  --en-emerald-border: #7CD8B5;
+
+  --en-sky: #17549E;
+  --en-sky-vivid: #0EA5E9;
+  --en-sky-soft: #E0F4FF;
+  --en-sky-border: #86CEF2;
+
+  --en-violet: #583AA8;
+  --en-violet-vivid: #8B5CF6;
+  --en-violet-soft: #F0EAFF;
+  --en-violet-border: #C1AEF5;
+
+  --en-rose: #AB2150;
+  --en-rose-vivid: #F43F5E;
+  --en-rose-soft: #FFE6ED;
+  --en-rose-border: #F2A3B8;
+
+  /* Celadon studio note tones */
+  --en-note-paper-bg: #FCF6CC;
+  --en-note-paper-border: #DEC966;
+  --en-note-paper-accent: #D9A700;
+  --en-note-paper-ink: #403404;
+  --en-note-paper-muted: #665514;
+
+  --en-note-sage-bg: #D5F3EB;
+  --en-note-sage-border: #69C5B3;
+  --en-note-sage-accent: #0D9488;
+  --en-note-sage-ink: #0E3D37;
+  --en-note-sage-muted: #246159;
+
+  --en-note-sand-bg: #FFE9DF;
+  --en-note-sand-border: #EDA88F;
+  --en-note-sand-accent: #EA6142;
+  --en-note-sand-ink: #572419;
+  --en-note-sand-muted: #783D30;
+
+  --en-note-mist-bg: #E0F0FF;
+  --en-note-mist-border: #88BBEF;
+  --en-note-mist-accent: #2E82DC;
+  --en-note-mist-ink: #143254;
+  --en-note-mist-muted: #2F537B;
+
+  --en-scrollbar-thumb: #6E918D;
+  --en-scrollbar-track: #E4F2EF;
+
+  --en-shadow-drawer: -12px 12px 36px rgba(13, 60, 56, 0.16),
+    0 2px 10px rgba(13, 60, 56, 0.08);
+  --en-shadow-card: 0 2px 8px rgba(13, 60, 56, 0.06),
+    0 1px 2px rgba(13, 60, 56, 0.04);
+  --en-shadow-sticky: 0 12px 28px rgba(13, 60, 56, 0.18),
+    0 3px 8px rgba(13, 60, 56, 0.09);
+  --en-shadow-ear: 0 4px 16px rgba(13, 148, 136, 0.28),
+    0 1px 4px rgba(13, 60, 56, 0.14);
+  --en-shadow-pop: 0 10px 26px rgba(13, 60, 56, 0.14);
+  --en-backdrop: rgba(12, 32, 30, 0.36);
+  --en-accent-color: var(--en-celadon-accent-light);
+}
+
+/* ==========================================================================
+   Preset 2: Celadon (青釉彩瓷) — Dark
+   ========================================================================== */
+:root[data-preset="celadon"][data-theme="dark"] {
+  --en-bg: #101E1D;
+  --en-surface: #172A28;
+  --en-surface-2: #1F3735;
+  --en-surface-hover: #284542;
+  --en-ink: #EBF7F5;
+  --en-ink-secondary: #C5DEDB;
+  --en-muted: #9FC0BC;
+  --en-border: #2F4F4C;
+  --en-border-strong: #618984;
+  --en-dot-color: rgba(45, 212, 191, 0.13);
+
+  --en-primary: #5EEAD4;
+  --en-primary-vivid: #2DD4BF;
+  --en-primary-soft: #123431;
+  --en-primary-border: #266E67;
+  --en-primary-ink: #072522;
+  --en-primary-text-soft: #5EEAD4;
+
+  --en-tag-coral-vivid: #FF856B;
+  --en-tag-coral-text: #FFA18C;
+  --en-tag-coral-soft: #3F231D;
+  --en-tag-coral-border: #7E4134;
+
+  --en-amber: #FCD34D;
+  --en-amber-vivid: #FBBF24;
+  --en-amber-soft: #3A2C12;
+  --en-amber-border: #73571D;
+
+  --en-emerald: #6EE7B7;
+  --en-emerald-vivid: #34D399;
+  --en-emerald-soft: #113227;
+  --en-emerald-border: #246A52;
+
+  --en-sky: #7DD3FC;
+  --en-sky-vivid: #38BDF8;
+  --en-sky-soft: #123047;
+  --en-sky-border: #245B84;
+
+  --en-violet: #C4B5FD;
+  --en-violet-vivid: #A78BFA;
+  --en-violet-soft: #261E42;
+  --en-violet-border: #514086;
+
+  --en-rose: #FDA4AF;
+  --en-rose-vivid: #FB7185;
+  --en-rose-soft: #3D1C28;
+  --en-rose-border: #78334C;
+
+  --en-note-paper-bg: #332E14;
+  --en-note-paper-border: #756826;
+  --en-note-paper-accent: #FACC15;
+  --en-note-paper-ink: #FCF2BD;
+  --en-note-paper-muted: #DDD084;
+
+  --en-note-sage-bg: #13332D;
+  --en-note-sage-border: #2A7063;
+  --en-note-sage-accent: #2DD4BF;
+  --en-note-sage-ink: #CCF7EF;
+  --en-note-sage-muted: #82DBD0;
+
+  --en-note-sand-bg: #3B211A;
+  --en-note-sand-border: #874A38;
+  --en-note-sand-accent: #FF856B;
+  --en-note-sand-ink: #FFDCD1;
+  --en-note-sand-muted: #ECA794;
+
+  --en-note-mist-bg: #142B40;
+  --en-note-mist-border: #2F5D86;
+  --en-note-mist-accent: #38BDF8;
+  --en-note-mist-ink: #D4EEFF;
+  --en-note-mist-muted: #8DCDF5;
+
+  --en-scrollbar-thumb: #6F9994;
+  --en-scrollbar-track: #1B2E2C;
+
+  --en-shadow-drawer: -14px 14px 40px rgba(0, 0, 0, 0.5),
+    0 2px 10px rgba(0, 0, 0, 0.34);
+  --en-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(210, 248, 242, 0.04);
+  --en-shadow-sticky: 0 14px 32px rgba(0, 0, 0, 0.52),
+    0 3px 10px rgba(0, 0, 0, 0.3);
+  --en-shadow-ear: 0 4px 18px rgba(45, 212, 191, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  --en-shadow-pop: 0 12px 30px rgba(0, 0, 0, 0.5);
+  --en-backdrop: rgba(4, 14, 13, 0.6);
+  --en-accent-color: var(--en-celadon-accent-dark);
+}
+
+/* Forced Colors Mode safety note:
+   Avoid forced-color-adjust: none except where color itself is essential data
+   (e.g., color-swatch pickers), and always keep explicit border/outline fallbacks
+   because box-shadow and gradient backgrounds are stripped in High Contrast mode. */
+@media (forced-colors: active) {
+  :root {
+    --en-bg: Canvas;
+    --en-surface: Canvas;
+    --en-surface-2: Canvas;
+    --en-surface-hover: Canvas;
+    --en-ink: CanvasText;
+    --en-ink-secondary: CanvasText;
+    --en-muted: GrayText;
+    --en-border: ButtonBorder;
+    --en-border-strong: CanvasText;
+    --en-primary: Highlight;
+    --en-primary-vivid: Highlight;
+    --en-primary-soft: Canvas;
+    --en-primary-border: Highlight;
+    --en-primary-ink: HighlightText;
+    --en-scrollbar-thumb: ButtonText;
+    --en-scrollbar-track: Canvas;
+  }
+}

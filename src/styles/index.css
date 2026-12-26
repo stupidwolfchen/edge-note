@@ -1,0 +1,264 @@
+@import "./tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    font-family: var(--en-font-sans);
+    color: var(--en-ink);
+    background-color: var(--en-bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    accent-color: var(--en-accent-color);
+  }
+
+  body {
+    color: var(--en-ink);
+    background-color: var(--en-bg);
+  }
+
+  /* Keep Tauri transparent frameless windows (drawer / ear / sticky) crisp */
+  html[data-transparent-window="true"],
+  html[data-transparent-window="true"] body,
+  html[data-transparent-window="true"] #root {
+    background-color: transparent;
+  }
+
+  ::selection {
+    background-color: var(--en-primary-soft);
+    color: var(--en-ink);
+  }
+
+  /* Accessible visible focus rings across keyboard interactions */
+  :focus-visible {
+    outline: 2px solid var(--en-primary-vivid);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+/* ==========================================================================
+   Scrollbars (MWG compliant: never animate scrollbar-color)
+   ========================================================================== */
+.en-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--en-scrollbar-thumb) var(--en-scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .en-scroll {
+    /* Reset scrollbar-width so WebKit honors ::-webkit-scrollbar fallback */
+    scrollbar-width: auto;
+  }
+
+  .en-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .en-scroll::-webkit-scrollbar-track {
+    background: var(--en-scrollbar-track);
+    border-radius: 999px;
+  }
+
+  .en-scroll::-webkit-scrollbar-thumb {
+    background: var(--en-scrollbar-thumb);
+    border-radius: 999px;
+    border: 2px solid var(--en-scrollbar-track);
+  }
+}
+
+/* ==========================================================================
+   Native <dialog> scroll containment & backdrop (no body overflow mutation)
+   ========================================================================== */
+dialog:modal {
+  overscroll-behavior: contain;
+  color: var(--en-ink);
+  background-color: var(--en-surface);
+  border: 1px solid var(--en-border);
+  border-radius: var(--en-radius-drawer);
+  box-shadow: var(--en-shadow-pop);
+  padding: 0;
+  max-width: min(92vw, 520px);
+  max-height: 88vh;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: var(--en-backdrop);
+  backdrop-filter: blur(4px);
+}
+
+/* ==========================================================================
+   Tactile Stationery Surfaces & Utilities
+   ========================================================================== */
+@layer utilities {
+  .en-dot-grid {
+    background-color: var(--en-bg);
+    background-image: radial-gradient(var(--en-dot-color) 1.15px, transparent 1.15px);
+    background-size: 16px 16px;
+  }
+
+  .en-progress-rainbow {
+    background-image: linear-gradient(
+      90deg,
+      var(--en-primary-vivid) 0%,
+      var(--en-amber-vivid) 28%,
+      var(--en-emerald-vivid) 56%,
+      var(--en-sky-vivid) 80%,
+      var(--en-violet-vivid) 100%
+    );
+  }
+
+  .en-washi-strip {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.24) 0px,
+      rgba(255, 255, 255, 0.24) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+  }
+
+  .en-glass-bar {
+    background-color: color-mix(in oklab, var(--en-surface) 88%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .en-press {
+    transition:
+      transform 140ms var(--en-ease-tactile),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  .en-press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .en-card-lift {
+    transition:
+      transform 160ms var(--en-ease-tactile),
+      box-shadow 160ms var(--en-ease-tactile),
+      border-color 160ms ease;
+  }
+
+  .en-card-lift:hover {
+    box-shadow: var(--en-shadow-pop);
+  }
+
+  .en-btn-primary {
+    background-color: var(--en-primary);
+    color: var(--en-primary-ink);
+    border: 1px solid transparent;
+  }
+
+  .en-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  .en-tab-pill {
+    transition:
+      transform 160ms var(--en-ease-tactile),
+      background-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease;
+  }
+}
+
+/* Keyframes for subtle tactile delight */
+@keyframes en-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes en-check-bounce {
+  0% {
+    transform: scale(0.82);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes en-sticky-float {
+  from {
+    opacity: 0;
+    transform: translateY(4px) rotate(-0.8deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+}
+
+.en-animate-pop-in {
+  animation: en-pop-in 200ms var(--en-ease-tactile) both;
+}
+
+.en-animate-check {
+  animation: en-check-bounce 240ms var(--en-ease-tactile) both;
+}
+
+.en-animate-sticky {
+  animation: en-sticky-float 240ms var(--en-ease-tactile) both;
+}
+
+/* Honor reduced-motion preference globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .en-press:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Forced Colors fallback outlines so controls remain distinct without shadows */
+@media (forced-colors: active) {
+  dialog:modal,
+  .en-btn-primary,
+  .en-progress-rainbow {
+    border: 1px solid ButtonBorder;
+  }
+
+  .en-dot-grid {
+    background-image: none;
+  }
+}

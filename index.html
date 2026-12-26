@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN" data-preset="paper" data-theme-mode="system" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFF7EC'/%3E%3Crect x='6' y='6' width='18' height='6' rx='2.5' fill='%233B82F6'/%3E%3Crect x='6' y='13' width='20' height='6' rx='2.5' fill='%23F59E0B'/%3E%3Cpath d='M6 21a2.5 2.5 0 0 1 2.5-2.5H23l3.5 3.5-3.5 3.5H8.5A2.5 2.5 0 0 1 6 23v-2z' fill='%23F05E3E'/%3E%3Ccircle cx='12' cy='22' r='1.6' fill='%23FFFFFF'/%3E%3C/svg%3E"
+    />
+    <title>贴边抽屉便签 · EdgeNote</title>
+    <script>
+      (function () {
+        try {
+          var preset = localStorage.getItem('edgenote.themePreset');
+          var mode = localStorage.getItem('edgenote.themeMode');
+          var validPreset = preset === 'celadon' ? 'celadon' : 'paper';
+          var validMode = mode === 'light' || mode === 'dark' ? mode : 'system';
+          var prefersDark =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            validMode === 'system' ? (prefersDark ? 'dark' : 'light') : validMode;
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) {
+            meta.setAttribute(
+              'content',
+              validMode === 'system' ? 'light dark' : validMode
+            );
+          }
+          var root = document.documentElement;
+          root.setAttribute('data-preset', validPreset);
+          root.setAttribute('data-theme-mode', validMode);
+          root.setAttribute('data-theme', resolved);
+          root.style.colorScheme = resolved;
+          var params = new URLSearchParams(window.location.search);
+          var isTauri =
+            '__TAURI_INTERNALS__' in window || '__TAURI__' in window;
+          var view = params.get('view');
+          if (isTauri || view === 'sticky' || view === 'ear') {
+            root.setAttribute('data-transparent-window', 'true');
+          }
+        } catch (_err) {
+          /* Ignore storage errors and keep CSS prefers-color-scheme defaults */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
