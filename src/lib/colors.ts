@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 import type { NoteColorTone } from '../types';
 
-export type TagColorKey = 'coral' | 'amber' | 'emerald' | 'sky' | 'violet' | 'rose';
+export type TagColorKey = 'neutral' | 'coral' | 'amber' | 'emerald' | 'sky' | 'violet' | 'rose';
+export type SceneKey = 'today' | 'inbox' | 'notes';
 
 export interface TagPalette {
   key: TagColorKey;
@@ -12,67 +13,77 @@ export interface TagPalette {
   vivid: string;
 }
 
-export const TAG_COLOR_KEYS: readonly TagColorKey[] = [
-  'coral',
-  'amber',
-  'emerald',
-  'sky',
-  'violet',
-  'rose',
-] as const;
+export const TAG_COLOR_KEYS: readonly TagColorKey[] = ['neutral'] as const;
+
+const NEUTRAL_TAG_PALETTE: TagPalette = {
+  key: 'neutral',
+  bg: 'var(--en-surface-subtle)',
+  text: 'var(--en-text-secondary)',
+  border: 'var(--en-border)',
+  dot: 'var(--en-text-muted)',
+  vivid: 'var(--en-text-secondary)',
+};
 
 /**
- * Token-backed stationery tag palettes.
- * Never hardcode light/dark hex values in components.
+ * Calm neutral monochrome tag tokens to eliminate noisy rainbow tag soup.
+ * All keys map to neutral surface/border/text tokens while keeping the
+ * record shape backwards-compatible.
  */
 export const TAG_PALETTES: Record<TagColorKey, TagPalette> = {
-  coral: {
-    key: 'coral',
-    bg: 'var(--en-tag-coral-soft)',
-    text: 'var(--en-tag-coral-text)',
-    border: 'var(--en-tag-coral-border)',
-    dot: 'var(--en-tag-coral-vivid)',
-    vivid: 'var(--en-tag-coral-vivid)',
+  neutral: NEUTRAL_TAG_PALETTE,
+  coral: NEUTRAL_TAG_PALETTE,
+  amber: NEUTRAL_TAG_PALETTE,
+  emerald: NEUTRAL_TAG_PALETTE,
+  sky: NEUTRAL_TAG_PALETTE,
+  violet: NEUTRAL_TAG_PALETTE,
+  rose: NEUTRAL_TAG_PALETTE,
+};
+
+export interface SceneMeta {
+  key: SceneKey;
+  label: string;
+  subtitle: string;
+  accentVar: string;
+  vividVar: string;
+  softVar: string;
+  borderVar: string;
+  textVar: string;
+  bannerBgVar: string;
+}
+
+export const SCENE_META: Record<SceneKey, SceneMeta> = {
+  today: {
+    key: 'today',
+    label: '今日',
+    subtitle: '专注当下，一件一件轻轻划掉',
+    accentVar: 'var(--en-scene)',
+    vividVar: 'var(--en-scene-vivid)',
+    softVar: 'var(--en-scene-soft)',
+    borderVar: 'var(--en-scene-border)',
+    textVar: 'var(--en-scene-text)',
+    bannerBgVar: 'var(--en-scene-banner-bg)',
   },
-  amber: {
-    key: 'amber',
-    bg: 'var(--en-amber-soft)',
-    text: 'var(--en-amber)',
-    border: 'var(--en-amber-border)',
-    dot: 'var(--en-amber-vivid)',
-    vivid: 'var(--en-amber-vivid)',
+  inbox: {
+    key: 'inbox',
+    label: '收集箱',
+    subtitle: '随时落笔，晚点再从容安排',
+    accentVar: 'var(--en-scene)',
+    vividVar: 'var(--en-scene-vivid)',
+    softVar: 'var(--en-scene-soft)',
+    borderVar: 'var(--en-scene-border)',
+    textVar: 'var(--en-scene-text)',
+    bannerBgVar: 'var(--en-scene-banner-bg)',
   },
-  emerald: {
-    key: 'emerald',
-    bg: 'var(--en-emerald-soft)',
-    text: 'var(--en-emerald)',
-    border: 'var(--en-emerald-border)',
-    dot: 'var(--en-emerald-vivid)',
-    vivid: 'var(--en-emerald-vivid)',
-  },
-  sky: {
-    key: 'sky',
-    bg: 'var(--en-sky-soft)',
-    text: 'var(--en-sky)',
-    border: 'var(--en-sky-border)',
-    dot: 'var(--en-sky-vivid)',
-    vivid: 'var(--en-sky-vivid)',
-  },
-  violet: {
-    key: 'violet',
-    bg: 'var(--en-violet-soft)',
-    text: 'var(--en-violet)',
-    border: 'var(--en-violet-border)',
-    dot: 'var(--en-violet-vivid)',
-    vivid: 'var(--en-violet-vivid)',
-  },
-  rose: {
-    key: 'rose',
-    bg: 'var(--en-rose-soft)',
-    text: 'var(--en-rose)',
-    border: 'var(--en-rose-border)',
-    dot: 'var(--en-rose-vivid)',
-    vivid: 'var(--en-rose-vivid)',
+  notes: {
+    key: 'notes',
+    label: '便签',
+    subtitle: '留住灵感片段，随时一键转待办',
+    accentVar: 'var(--en-scene)',
+    vividVar: 'var(--en-scene-vivid)',
+    softVar: 'var(--en-scene-soft)',
+    borderVar: 'var(--en-scene-border)',
+    textVar: 'var(--en-scene-text)',
+    bannerBgVar: 'var(--en-scene-banner-bg)',
   },
 };
 
@@ -81,6 +92,7 @@ export interface NoteToneMeta {
   label: string;
   bgVar: string;
   borderVar: string;
+  ribbonVar: string;
   accentVar: string;
   inkVar: string;
   mutedVar: string;
@@ -100,40 +112,44 @@ export const NOTE_TONE_META: Record<NoteColorTone, NoteToneMeta> = {
     label: '奶油黄',
     bgVar: 'var(--en-note-paper-bg)',
     borderVar: 'var(--en-note-paper-border)',
+    ribbonVar: 'var(--en-note-paper-ribbon)',
     accentVar: 'var(--en-note-paper-accent)',
     inkVar: 'var(--en-note-paper-ink)',
     mutedVar: 'var(--en-note-paper-muted)',
-    swatchVar: 'var(--en-note-paper-accent)',
-  },
-  sage: {
-    key: 'sage',
-    label: '薄荷绿',
-    bgVar: 'var(--en-note-sage-bg)',
-    borderVar: 'var(--en-note-sage-border)',
-    accentVar: 'var(--en-note-sage-accent)',
-    inkVar: 'var(--en-note-sage-ink)',
-    mutedVar: 'var(--en-note-sage-muted)',
-    swatchVar: 'var(--en-note-sage-accent)',
+    swatchVar: 'var(--en-note-paper-ribbon)',
   },
   sand: {
     key: 'sand',
     label: '蜜桃粉',
     bgVar: 'var(--en-note-sand-bg)',
     borderVar: 'var(--en-note-sand-border)',
+    ribbonVar: 'var(--en-note-sand-ribbon)',
     accentVar: 'var(--en-note-sand-accent)',
     inkVar: 'var(--en-note-sand-ink)',
     mutedVar: 'var(--en-note-sand-muted)',
-    swatchVar: 'var(--en-note-sand-accent)',
+    swatchVar: 'var(--en-note-sand-ribbon)',
+  },
+  sage: {
+    key: 'sage',
+    label: '薄荷绿',
+    bgVar: 'var(--en-note-sage-bg)',
+    borderVar: 'var(--en-note-sage-border)',
+    ribbonVar: 'var(--en-note-sage-ribbon)',
+    accentVar: 'var(--en-note-sage-accent)',
+    inkVar: 'var(--en-note-sage-ink)',
+    mutedVar: 'var(--en-note-sage-muted)',
+    swatchVar: 'var(--en-note-sage-ribbon)',
   },
   mist: {
     key: 'mist',
     label: '晴空蓝',
     bgVar: 'var(--en-note-mist-bg)',
     borderVar: 'var(--en-note-mist-border)',
+    ribbonVar: 'var(--en-note-mist-ribbon)',
     accentVar: 'var(--en-note-mist-accent)',
     inkVar: 'var(--en-note-mist-ink)',
     mutedVar: 'var(--en-note-mist-muted)',
-    swatchVar: 'var(--en-note-mist-accent)',
+    swatchVar: 'var(--en-note-mist-ribbon)',
   },
 };
 
@@ -154,21 +170,19 @@ export function hashTag(tag: string): number {
   return hash >>> 0;
 }
 
-export function getTagColorKey(tag: string): TagColorKey {
-  const index = hashTag(tag) % TAG_COLOR_KEYS.length;
-  return TAG_COLOR_KEYS[index];
+export function getTagColorKey(_tag: string): TagColorKey {
+  return 'neutral';
 }
 
-export function getTagStyle(tag: string): TagPalette {
-  return TAG_PALETTES[getTagColorKey(tag)];
+export function getTagStyle(_tag: string): TagPalette {
+  return NEUTRAL_TAG_PALETTE;
 }
 
-export function getTagCssVars(tag: string): CSSProperties {
-  const palette = getTagStyle(tag);
+export function getTagCssVars(_tag: string): CSSProperties {
   return {
-    backgroundColor: palette.bg,
-    color: palette.text,
-    borderColor: palette.border,
+    backgroundColor: NEUTRAL_TAG_PALETTE.bg,
+    color: NEUTRAL_TAG_PALETTE.text,
+    borderColor: NEUTRAL_TAG_PALETTE.border,
   };
 }
 

@@ -15,7 +15,7 @@
 
   html {
     font-family: var(--en-font-sans);
-    color: var(--en-ink);
+    color: var(--en-text);
     background-color: var(--en-bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -24,7 +24,7 @@
   }
 
   body {
-    color: var(--en-ink);
+    color: var(--en-text);
     background-color: var(--en-bg);
   }
 
@@ -36,13 +36,12 @@
   }
 
   ::selection {
-    background-color: var(--en-primary-soft);
-    color: var(--en-ink);
+    background-color: var(--en-scene-soft);
+    color: var(--en-text);
   }
 
-  /* Accessible visible focus rings across keyboard interactions */
   :focus-visible {
-    outline: 2px solid var(--en-primary-vivid);
+    outline: 2px solid var(--en-scene-vivid);
     outline-offset: 2px;
   }
 
@@ -64,7 +63,6 @@
 
 @supports not (scrollbar-color: auto) {
   .en-scroll {
-    /* Reset scrollbar-width so WebKit honors ::-webkit-scrollbar fallback */
     scrollbar-width: auto;
   }
 
@@ -90,8 +88,8 @@
    ========================================================================== */
 dialog:modal {
   overscroll-behavior: contain;
-  color: var(--en-ink);
-  background-color: var(--en-surface);
+  color: var(--en-text);
+  background-color: var(--en-surface-elevated);
   border: 1px solid var(--en-border);
   border-radius: var(--en-radius-drawer);
   box-shadow: var(--en-shadow-pop);
@@ -104,44 +102,47 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background-color: var(--en-backdrop);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
 }
 
 /* ==========================================================================
-   Tactile Stationery Surfaces & Utilities
+   Modern Vivid Storybook Surfaces & Utilities
    ========================================================================== */
 @layer utilities {
+  /* Clean modern canvas (no retro dot-grid wallpaper) with gentle ambient depth */
   .en-dot-grid {
     background-color: var(--en-bg);
-    background-image: radial-gradient(var(--en-dot-color) 1.15px, transparent 1.15px);
-    background-size: 16px 16px;
+    background-image:
+      radial-gradient(circle at 12% 8%, color-mix(in oklab, var(--en-scene-soft) 72%, transparent) 0%, transparent 46%),
+      radial-gradient(circle at 88% 92%, color-mix(in oklab, var(--en-violet-soft) 45%, transparent) 0%, transparent 44%);
   }
 
   .en-progress-rainbow {
     background-image: linear-gradient(
       90deg,
-      var(--en-primary-vivid) 0%,
-      var(--en-amber-vivid) 28%,
-      var(--en-emerald-vivid) 56%,
-      var(--en-sky-vivid) 80%,
-      var(--en-violet-vivid) 100%
+      var(--en-scene-vivid) 0%,
+      var(--en-emerald-vivid) 100%
     );
   }
 
+  /* Sleek solid top ribbon (replaces noisy diagonal retro tape stripes) */
   .en-washi-strip {
-    background-image: repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.24) 0px,
-      rgba(255, 255, 255, 0.24) 6px,
-      transparent 6px,
-      transparent 12px
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0) 100%
     );
+  }
+
+  .en-scene-banner {
+    background-image: var(--en-scene-banner-bg);
+    border: 1px solid var(--en-scene-border);
   }
 
   .en-glass-bar {
-    background-color: color-mix(in oklab, var(--en-surface) 88%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background-color: color-mix(in oklab, var(--en-surface-elevated) 86%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   .en-press {
@@ -169,13 +170,13 @@ dialog::backdrop {
   }
 
   .en-btn-primary {
-    background-color: var(--en-primary);
-    color: var(--en-primary-ink);
+    background-color: var(--en-scene);
+    color: var(--en-scene-fg);
     border: 1px solid transparent;
   }
 
   .en-btn-primary:hover:not(:disabled) {
-    filter: brightness(1.06);
+    background-color: var(--en-scene-hover);
   }
 
   .en-tab-pill {
@@ -187,7 +188,9 @@ dialog::backdrop {
   }
 }
 
-/* Keyframes for subtle tactile delight */
+/* ==========================================================================
+   Motion & Completion Confetti Burst
+   ========================================================================== */
 @keyframes en-pop-in {
   from {
     opacity: 0;
@@ -214,12 +217,47 @@ dialog::backdrop {
 @keyframes en-sticky-float {
   from {
     opacity: 0;
-    transform: translateY(4px) rotate(-0.8deg) scale(0.96);
+    transform: translateY(4px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0) rotate(0deg) scale(1);
+    transform: translateY(0) scale(1);
   }
+}
+
+@keyframes en-burst-fly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--en-burst-x, 0px)),
+        calc(-50% + var(--en-burst-y, -22px))
+      )
+      scale(0.15);
+  }
+}
+
+.en-burst-origin {
+  position: relative;
+}
+
+.en-burst-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  pointer-events: none;
+  background-color: var(--en-burst-color, var(--en-emerald-vivid));
+  animation: en-burst-fly 520ms var(--en-ease-tactile) var(--en-burst-delay, 0ms) forwards;
+  z-index: 20;
 }
 
 .en-animate-pop-in {
@@ -248,17 +286,23 @@ dialog::backdrop {
   .en-press:active:not(:disabled) {
     transform: none;
   }
+
+  .en-burst-dot {
+    display: none;
+  }
 }
 
 /* Forced Colors fallback outlines so controls remain distinct without shadows */
 @media (forced-colors: active) {
   dialog:modal,
   .en-btn-primary,
-  .en-progress-rainbow {
+  .en-progress-rainbow,
+  .en-scene-banner {
     border: 1px solid ButtonBorder;
   }
 
-  .en-dot-grid {
+  .en-dot-grid,
+  .en-scene-banner {
     background-image: none;
   }
 }

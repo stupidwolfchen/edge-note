@@ -11,7 +11,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  getTagCssVars,
   NOTE_TONE_META,
   NOTE_TONE_ORDER,
 } from '../lib/colors';
@@ -48,8 +47,8 @@ type QuickDateChoice = 'auto' | 'today' | 'tomorrow' | 'next_week' | 'inbox';
 type QuickRecChoice = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
 
 function getNextMonday(baseYmd: string): string {
-  const dow = getWeekdayFromYmd(baseYmd); // 0=Sun..6=Sat
-  const iso = (dow + 6) % 7; // 0=Mon..6=Sun
+  const dow = getWeekdayFromYmd(baseYmd);
+  const iso = (dow + 6) % 7;
   return addDaysYmd(baseYmd, 7 - iso);
 }
 
@@ -120,14 +119,12 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
 
     const cycleDateChoice = () => {
       const order: QuickDateChoice[] = ['auto', 'today', 'tomorrow', 'next_week', 'inbox'];
-      const next = order[(order.indexOf(manualDateChoice) + 1) % order.length];
-      setManualDateChoice(next);
+      setManualDateChoice(order[(order.indexOf(manualDateChoice) + 1) % order.length]);
     };
 
     const cycleRecChoice = () => {
       const order: QuickRecChoice[] = ['none', 'daily', 'weekdays', 'weekly', 'monthly'];
-      const next = order[(order.indexOf(manualRecChoice) + 1) % order.length];
-      setManualRecChoice(next);
+      setManualRecChoice(order[(order.indexOf(manualRecChoice) + 1) % order.length]);
     };
 
     const dismissToken = (id: string) => {
@@ -186,19 +183,14 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
           scheduledDate = logicalToday;
         }
 
-        const effectivePriority: TaskPriority =
-          manualPriority ?? parsed.priority ?? 'normal';
-        const effectiveRecurrence =
-          buildRecRule(manualRecChoice, logicalToday) ?? parsed.recurrence;
-
         await onCreateTask({
           title: parsed.cleanTitle || rawTrimmed,
           bucket,
           scheduledDate,
           dueTime: parsed.dueTime,
-          priority: effectivePriority,
+          priority: manualPriority ?? parsed.priority ?? 'normal',
           tags: parsed.tags,
-          recurrence: effectiveRecurrence,
+          recurrence: buildRecRule(manualRecChoice, logicalToday) ?? parsed.recurrence,
         });
         resetComposer();
       } finally {
@@ -231,87 +223,41 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
 
     return (
       <footer className="border-t border-en-border bg-en-surface px-3 pt-2.5 pb-3">
-        {/* Live parsed NLP chips (dismissible) */}
+        {/* Live parsed NLP chips (calm neutral pills with subtle icon cues) */}
         {parsed.tokens.length > 0 || dismissedTokens.length > 0 ? (
-          <div
-            className="mb-2 flex flex-wrap items-center gap-1.5"
-            aria-label="已识别的智能标签"
-          >
+          <div className="mb-2 flex flex-wrap items-center gap-1.5" aria-label="已识别的智能标签">
             {parsed.tokens.map((tok) => {
-              if (tok.kind === 'tag') {
-                const tagName = String(tok.value);
-                return (
-                  <button
-                    key={tok.id}
-                    type="button"
-                    onClick={() => dismissToken(tok.id)}
-                    aria-label={`移除标签 ${tok.label}`}
-                    className="en-press inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight"
-                    style={getTagCssVars(tagName)}
-                  >
-                    <span>{tok.label}</span>
-                    <X size={11} aria-hidden="true" />
-                  </button>
-                );
-              }
-              if (tok.kind === 'date' || tok.kind === 'time') {
-                return (
-                  <button
-                    key={tok.id}
-                    type="button"
-                    onClick={() => dismissToken(tok.id)}
-                    aria-label={`移除时间 ${tok.label}`}
-                    className="en-press inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight"
-                    style={{
-                      backgroundColor: 'var(--en-sky-soft)',
-                      color: 'var(--en-sky)',
-                      borderColor: 'var(--en-sky-border)',
-                    }}
-                  >
-                    {tok.kind === 'date' ? (
-                      <Calendar size={11} aria-hidden="true" />
-                    ) : (
-                      <Clock size={11} aria-hidden="true" />
-                    )}
-                    <span>{tok.label}</span>
-                    <X size={11} aria-hidden="true" />
-                  </button>
-                );
-              }
-              if (tok.kind === 'priority') {
-                return (
-                  <button
-                    key={tok.id}
-                    type="button"
-                    onClick={() => dismissToken(tok.id)}
-                    aria-label="移除重要标记"
-                    className="en-press inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight"
-                    style={{
-                      backgroundColor: 'var(--en-amber-soft)',
-                      color: 'var(--en-amber)',
-                      borderColor: 'var(--en-amber-border)',
-                    }}
-                  >
-                    <Star size={11} fill="currentColor" aria-hidden="true" />
-                    <span>{tok.label}</span>
-                    <X size={11} aria-hidden="true" />
-                  </button>
-                );
-              }
+              const isPriority = tok.kind === 'priority';
               return (
                 <button
                   key={tok.id}
                   type="button"
                   onClick={() => dismissToken(tok.id)}
-                  aria-label={`移除重复规则 ${tok.label}`}
+                  aria-label={`移除识别 ${tok.label}`}
                   className="en-press inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight"
-                  style={{
-                    backgroundColor: 'var(--en-violet-soft)',
-                    color: 'var(--en-violet)',
-                    borderColor: 'var(--en-violet-border)',
-                  }}
+                  style={
+                    isPriority
+                      ? {
+                          backgroundColor: 'var(--en-important-bg)',
+                          color: 'var(--en-important-text)',
+                          borderColor: 'var(--en-important-border)',
+                        }
+                      : {
+                          backgroundColor: 'var(--en-surface-subtle)',
+                          color: 'var(--en-text-secondary)',
+                          borderColor: 'var(--en-border)',
+                        }
+                  }
                 >
-                  <Repeat size={11} aria-hidden="true" />
+                  {tok.kind === 'date' ? (
+                    <Calendar size={11} style={{ color: 'var(--en-scene-text)' }} aria-hidden="true" />
+                  ) : tok.kind === 'time' ? (
+                    <Clock size={11} style={{ color: 'var(--en-scene-text)' }} aria-hidden="true" />
+                  ) : tok.kind === 'priority' ? (
+                    <Star size={11} fill="currentColor" style={{ color: 'var(--en-important-accent)' }} aria-hidden="true" />
+                  ) : tok.kind === 'recurrence' ? (
+                    <Repeat size={11} style={{ color: 'var(--en-text-muted)' }} aria-hidden="true" />
+                  ) : null}
                   <span>{tok.label}</span>
                   <X size={11} aria-hidden="true" />
                 </button>
@@ -324,7 +270,7 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
                 type="button"
                 onClick={() => restoreToken(tok.id)}
                 aria-label={`恢复识别 ${tok.raw}`}
-                className="en-press inline-flex items-center gap-1 rounded-full border border-dashed border-en-border-strong px-2 py-0.5 text-[10px] font-medium text-en-muted hover:text-en-ink"
+                className="en-press inline-flex items-center gap-1 rounded-full border border-dashed border-en-border-strong px-2 py-0.5 text-[10px] font-medium text-en-muted hover:text-en-text"
               >
                 <RotateCcw size={10} aria-hidden="true" />
                 <span>{tok.raw}</span>
@@ -333,26 +279,15 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
           </div>
         ) : null}
 
-        {/* Tactile input bar */}
+        {/* Crisp input bar synced with active scene */}
         <div
-          className="flex items-center gap-1.5 rounded-xl border bg-en-bg px-2.5 py-1.5 transition-colors focus-within:border-en-primary-vivid"
-          style={{ borderColor: 'var(--en-border-strong)' }}
+          className="flex items-center gap-1.5 rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 transition-colors focus-within:border-[color:var(--en-scene-vivid)]"
         >
           <span
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
             style={{
-              backgroundColor:
-                activeTab === 'today'
-                  ? 'var(--en-tag-coral-soft)'
-                  : activeTab === 'inbox'
-                    ? 'var(--en-sky-soft)'
-                    : 'var(--en-violet-soft)',
-              color:
-                activeTab === 'today'
-                  ? 'var(--en-tag-coral-text)'
-                  : activeTab === 'inbox'
-                    ? 'var(--en-sky)'
-                    : 'var(--en-violet)',
+              backgroundColor: 'var(--en-scene-soft)',
+              color: 'var(--en-scene-text)',
             }}
             aria-hidden="true"
           >
@@ -371,7 +306,7 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
             onKeyDown={handleKeyDown}
             {...ime.guardHandlers}
             placeholder={placeholder}
-            className="min-w-0 flex-1 bg-transparent text-[13px] text-en-ink placeholder:text-en-muted focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-[13px] text-en-text placeholder:text-en-muted focus:outline-none"
           />
 
           <button
@@ -386,7 +321,7 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
           </button>
         </div>
 
-        {/* Mouse-friendly quick toggles */}
+        {/* Calm quick toggles */}
         <div className="mt-2 flex items-center justify-between gap-2">
           {isNoteMode ? (
             <div className="flex items-center gap-1.5" role="group" aria-label="选择新便签纸色">
@@ -403,10 +338,10 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
                     onClick={() => setNoteTone(tone)}
                     className={[
                       'en-press h-5 w-5 rounded-full border-2',
-                      active ? 'scale-110 ring-2 ring-en-primary-vivid ring-offset-1 ring-offset-en-surface' : '',
+                      active ? 'scale-110 ring-2 ring-[color:var(--en-scene-vivid)] ring-offset-1 ring-offset-en-surface' : '',
                     ].join(' ')}
                     style={{
-                      backgroundColor: meta.swatchVar,
+                      backgroundColor: meta.ribbonVar,
                       borderColor: meta.borderVar,
                       forcedColorAdjust: 'none',
                     }}
@@ -419,25 +354,26 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
               <button
                 type="button"
                 aria-pressed={effectivePriorityActive}
-                onClick={() =>
-                  setManualPriority((prev) =>
-                    prev === 'high' ? 'normal' : 'high'
-                  )
-                }
+                onClick={() => setManualPriority((prev) => (prev === 'high' ? 'normal' : 'high'))}
                 className="en-press inline-flex min-h-[24px] items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-                style={{
-                  backgroundColor: effectivePriorityActive
-                    ? 'var(--en-amber-soft)'
-                    : 'var(--en-surface-2)',
-                  color: effectivePriorityActive ? 'var(--en-amber)' : 'var(--en-muted)',
-                  borderColor: effectivePriorityActive
-                    ? 'var(--en-amber-border)'
-                    : 'var(--en-border)',
-                }}
+                style={
+                  effectivePriorityActive
+                    ? {
+                        backgroundColor: 'var(--en-important-bg)',
+                        color: 'var(--en-important-text)',
+                        borderColor: 'var(--en-important-border)',
+                      }
+                    : {
+                        backgroundColor: 'var(--en-surface-subtle)',
+                        color: 'var(--en-text-secondary)',
+                        borderColor: 'var(--en-border)',
+                      }
+                }
               >
                 <Star
                   size={11}
                   fill={effectivePriorityActive ? 'currentColor' : 'none'}
+                  style={effectivePriorityActive ? { color: 'var(--en-important-accent)' } : undefined}
                   aria-hidden="true"
                 />
                 重要
@@ -448,18 +384,19 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
                 onClick={cycleDateChoice}
                 aria-label={`切换日期：当前 ${DATE_LABELS[manualDateChoice]}`}
                 className="en-press inline-flex min-h-[24px] items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-                style={{
-                  backgroundColor:
-                    manualDateChoice !== 'auto'
-                      ? 'var(--en-sky-soft)'
-                      : 'var(--en-surface-2)',
-                  color:
-                    manualDateChoice !== 'auto' ? 'var(--en-sky)' : 'var(--en-muted)',
-                  borderColor:
-                    manualDateChoice !== 'auto'
-                      ? 'var(--en-sky-border)'
-                      : 'var(--en-border)',
-                }}
+                style={
+                  manualDateChoice !== 'auto'
+                    ? {
+                        backgroundColor: 'var(--en-scene-soft)',
+                        color: 'var(--en-scene-text)',
+                        borderColor: 'var(--en-scene-border)',
+                      }
+                    : {
+                        backgroundColor: 'var(--en-surface-subtle)',
+                        color: 'var(--en-text-secondary)',
+                        borderColor: 'var(--en-border)',
+                      }
+                }
               >
                 <Calendar size={11} aria-hidden="true" />
                 {DATE_LABELS[manualDateChoice]}
@@ -470,18 +407,19 @@ export const CaptureBar = forwardRef<CaptureBarHandle, CaptureBarProps>(
                 onClick={cycleRecChoice}
                 aria-label={`切换重复频率：当前 ${REC_LABELS[manualRecChoice]}`}
                 className="en-press inline-flex min-h-[24px] items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-                style={{
-                  backgroundColor:
-                    manualRecChoice !== 'none'
-                      ? 'var(--en-violet-soft)'
-                      : 'var(--en-surface-2)',
-                  color:
-                    manualRecChoice !== 'none' ? 'var(--en-violet)' : 'var(--en-muted)',
-                  borderColor:
-                    manualRecChoice !== 'none'
-                      ? 'var(--en-violet-border)'
-                      : 'var(--en-border)',
-                }}
+                style={
+                  manualRecChoice !== 'none'
+                    ? {
+                        backgroundColor: 'var(--en-scene-soft)',
+                        color: 'var(--en-scene-text)',
+                        borderColor: 'var(--en-scene-border)',
+                      }
+                    : {
+                        backgroundColor: 'var(--en-surface-subtle)',
+                        color: 'var(--en-text-secondary)',
+                        borderColor: 'var(--en-border)',
+                      }
+                }
               >
                 <Repeat size={11} aria-hidden="true" />
                 {manualRecChoice !== 'none'

@@ -14,7 +14,6 @@ import { getMockAssetDataUrl } from '../lib/api';
 import {
   getNoteCardStyle,
   getNoteToneMeta,
-  getTagCssVars,
   NOTE_TONE_ORDER,
 } from '../lib/colors';
 import { useImeGuard } from '../lib/ime';
@@ -56,9 +55,7 @@ function renderTextWithLinks(text: string, linkColor: string) {
 }
 
 function resolveAttachmentSrc(filename: string): string | null {
-  const mockUrl = getMockAssetDataUrl(filename);
-  if (mockUrl) return mockUrl;
-  return null;
+  return getMockAssetDataUrl(filename) ?? null;
 }
 
 export function NoteList({
@@ -107,11 +104,7 @@ export function NoteList({
   };
 
   const triggerCreateTone = async (tone: NoteColorTone) => {
-    await onUpsertNote({
-      title: '新彩纸便签',
-      body: '',
-      colorTone: tone,
-    });
+    await onUpsertNote({ title: '新彩纸便签', body: '', colorTone: tone });
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -119,12 +112,10 @@ export function NoteList({
     const targetId = uploadTargetId;
     e.target.value = '';
     if (!targetId) return;
-
     if (!file) {
       void onPasteImage(targetId);
       return;
     }
-
     const reader = new FileReader();
     reader.onload = () => {
       const result = typeof reader.result === 'string' ? reader.result : undefined;
@@ -141,7 +132,6 @@ export function NoteList({
 
   return (
     <div className="space-y-3">
-      {/* Hidden browser file picker for demo image uploads */}
       <input
         ref={fileInputRef}
         type="file"
@@ -151,11 +141,11 @@ export function NoteList({
         aria-label="选择要粘贴到便签的图片"
       />
 
-      {/* Quick create bar with 4 vibrant stationery color buttons */}
+      {/* Quick create bar with 4 modern Post-it color buttons */}
       <div className="flex items-center justify-between gap-2 rounded-xl border border-en-border bg-en-surface px-2.5 py-2 shadow-sm">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-en-ink">
-          <Plus size={14} className="text-en-violet-vivid" aria-hidden="true" />
-          新建彩纸
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-en-text">
+          <Plus size={14} style={{ color: 'var(--en-scene-text)' }} aria-hidden="true" />
+          新建便签
         </span>
         <div className="flex items-center gap-1.5">
           {NOTE_TONE_ORDER.map((tone) => {
@@ -176,7 +166,7 @@ export function NoteList({
               >
                 <span
                   className="h-2.5 w-2.5 rounded-full border border-en-surface"
-                  style={{ backgroundColor: meta.swatchVar, forcedColorAdjust: 'none' }}
+                  style={{ backgroundColor: meta.ribbonVar, forcedColorAdjust: 'none' }}
                   aria-hidden="true"
                 />
                 {meta.label.slice(0, 2)}
@@ -188,20 +178,13 @@ export function NoteList({
 
       {notes.length === 0 ? (
         <div className="en-animate-pop-in flex flex-col items-center px-3 py-6 text-center">
-          <div
-            className="mb-3 w-full max-w-[230px] overflow-hidden rounded-2xl border p-1 shadow-card"
-            style={{
-              borderColor: 'var(--en-violet-border)',
-              backgroundColor: 'var(--en-violet-soft)',
-            }}
-          >
-            <img
-              src={emptyNotesUrl}
-              alt="拼贴的彩色便利贴与青绿色钢笔插画"
-              className="aspect-[4/3] w-full rounded-xl object-cover dark:brightness-90 dark:contrast-105"
-            />
-          </div>
-          <h3 className="text-sm font-bold text-en-ink">
+          {/* Transparent storybook empty-notes illustration (zero frame/box) */}
+          <img
+            src={emptyNotesUrl}
+            alt="四张现代彩色便利贴与青绿色钢笔插画"
+            className="mb-2 aspect-[4/3] w-full max-w-[240px] object-contain select-none"
+          />
+          <h3 className="text-sm font-bold text-en-text">
             {isFiltered ? '没有匹配的彩纸便签' : '这里还没有彩纸便签'}
           </h3>
           <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-en-muted">
@@ -225,12 +208,11 @@ export function NoteList({
                 className="overflow-hidden rounded-2xl border shadow-card en-card-lift"
                 style={{ ...cardStyle, borderWidth: '1.5px' }}
               >
-                {/* Decorative washi tape header */}
+                {/* Sleek solid top ribbon */}
                 <div
-                  className="en-washi-strip flex items-center justify-between gap-2 px-3 py-1"
-                  style={{ backgroundColor: meta.accentVar }}
+                  className="en-washi-strip flex items-center justify-between gap-2 px-3 py-1.5"
+                  style={{ backgroundColor: meta.ribbonVar }}
                 >
-                  {/* 4 tactile tone-switcher dots */}
                   <div className="flex items-center gap-1.5" role="group" aria-label="切换便签纸色">
                     {NOTE_TONE_ORDER.map((tone) => {
                       const dotMeta = getNoteToneMeta(tone);
@@ -241,17 +223,13 @@ export function NoteList({
                           type="button"
                           aria-pressed={active}
                           aria-label={`切换到${dotMeta.label}`}
-                          onClick={() =>
-                            void onUpsertNote({ id: note.id, colorTone: tone })
-                          }
+                          onClick={() => void onUpsertNote({ id: note.id, colorTone: tone })}
                           className={[
                             'en-press h-3.5 w-3.5 rounded-full border',
-                            active
-                              ? 'scale-125 ring-2 ring-en-surface'
-                              : 'opacity-80 hover:opacity-100',
+                            active ? 'scale-125 ring-2 ring-en-surface' : 'opacity-80 hover:opacity-100',
                           ].join(' ')}
                           style={{
-                            backgroundColor: dotMeta.swatchVar,
+                            backgroundColor: dotMeta.ribbonVar,
                             borderColor: 'var(--en-surface)',
                             forcedColorAdjust: 'none',
                           }}
@@ -260,26 +238,16 @@ export function NoteList({
                     })}
                   </div>
 
-                  {/* Card action icons */}
                   <div className="flex items-center gap-0.5">
                     <button
                       type="button"
                       aria-pressed={note.pinnedInList}
                       aria-label={note.pinnedInList ? '取消置顶便签' : '置顶便签'}
                       title={note.pinnedInList ? '取消置顶' : '置顶'}
-                      onClick={() =>
-                        void onUpsertNote({
-                          id: note.id,
-                          pinnedInList: !note.pinnedInList,
-                        })
-                      }
-                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/80 text-en-ink hover:bg-en-surface"
+                      onClick={() => void onUpsertNote({ id: note.id, pinnedInList: !note.pinnedInList })}
+                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/85 text-en-text hover:bg-en-surface"
                     >
-                      <Pin
-                        size={12}
-                        fill={note.pinnedInList ? 'currentColor' : 'none'}
-                        aria-hidden="true"
-                      />
+                      <Pin size={12} fill={note.pinnedInList ? 'currentColor' : 'none'} aria-hidden="true" />
                     </button>
 
                     <button
@@ -288,7 +256,7 @@ export function NoteList({
                       aria-label={note.pinnedSticky ? '收回桌面贴纸' : '撕下贴到桌面'}
                       title={note.pinnedSticky ? '收回桌面贴纸' : '撕下贴到桌面'}
                       onClick={() => void onToggleSticky(note.id)}
-                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/85 hover:bg-en-surface"
+                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/90 hover:bg-en-surface"
                     >
                       <TearOffPinIcon size={15} />
                     </button>
@@ -299,13 +267,10 @@ export function NoteList({
                       title="插入图片"
                       onClick={() => {
                         setUploadTargetId(note.id);
-                        if (fileInputRef.current) {
-                          fileInputRef.current.click();
-                        } else {
-                          void onPasteImage(note.id);
-                        }
+                        if (fileInputRef.current) fileInputRef.current.click();
+                        else void onPasteImage(note.id);
                       }}
-                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/80 text-en-ink hover:bg-en-surface"
+                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/85 text-en-text hover:bg-en-surface"
                     >
                       <ImagePlus size={12} aria-hidden="true" />
                     </button>
@@ -315,13 +280,9 @@ export function NoteList({
                       aria-label={isEditing ? '完成编辑便签' : '编辑便签'}
                       title={isEditing ? '保存' : '编辑'}
                       onClick={() => (isEditing ? void saveEdit(note) : startEdit(note))}
-                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/80 text-en-ink hover:bg-en-surface"
+                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/85 text-en-text hover:bg-en-surface"
                     >
-                      {isEditing ? (
-                        <Check size={12} strokeWidth={2.8} aria-hidden="true" />
-                      ) : (
-                        <Edit3 size={12} aria-hidden="true" />
-                      )}
+                      {isEditing ? <Check size={12} strokeWidth={2.8} aria-hidden="true" /> : <Edit3 size={12} aria-hidden="true" />}
                     </button>
 
                     <button
@@ -329,14 +290,13 @@ export function NoteList({
                       aria-label={`删除便签「${note.title}」`}
                       title="删除"
                       onClick={() => void onDeleteNote(note.id)}
-                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/80 text-en-rose hover:bg-en-surface"
+                      className="en-press flex h-6 w-6 items-center justify-center rounded-full bg-en-surface/85 text-en-rose hover:bg-en-surface"
                     >
                       <Trash2 size={12} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
 
-                {/* Note Body */}
                 <div className="space-y-2 p-3">
                   {isEditing ? (
                     <div className="space-y-2">
@@ -350,7 +310,7 @@ export function NoteList({
                         onChange={(e) => setDraftTitle(e.target.value)}
                         onKeyDown={(e) => handleEditKeyDown(note, e)}
                         {...ime.guardHandlers}
-                        className="w-full rounded-lg border bg-en-surface/85 px-2.5 py-1.5 text-sm font-bold text-en-ink focus:outline-none focus:ring-2 focus:ring-en-primary-vivid"
+                        className="w-full rounded-lg border bg-en-surface/90 px-2.5 py-1.5 text-sm font-bold text-en-text focus:outline-none focus:ring-2 focus:ring-[color:var(--en-scene-vivid)]"
                         style={{ borderColor: meta.borderVar }}
                       />
                       <label htmlFor={`note-body-${note.id}`} className="sr-only">
@@ -363,14 +323,14 @@ export function NoteList({
                         onChange={(e) => setDraftBody(e.target.value)}
                         {...ime.guardHandlers}
                         placeholder="写下正文，每一行都可以一键转为待办…"
-                        className="w-full resize-y rounded-lg border bg-en-surface/85 px-2.5 py-1.5 text-xs leading-relaxed text-en-ink focus:outline-none focus:ring-2 focus:ring-en-primary-vivid"
+                        className="w-full resize-y rounded-lg border bg-en-surface/90 px-2.5 py-1.5 text-xs leading-relaxed text-en-text focus:outline-none focus:ring-2 focus:ring-[color:var(--en-scene-vivid)]"
                         style={{ borderColor: meta.borderVar }}
                       />
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="rounded-lg border bg-en-surface/70 px-2.5 py-1 text-xs font-semibold text-en-ink-2"
+                          className="rounded-lg border bg-en-surface/80 px-2.5 py-1 text-xs font-semibold text-en-text-secondary"
                           style={{ borderColor: meta.borderVar }}
                         >
                           取消
@@ -378,11 +338,7 @@ export function NoteList({
                         <button
                           type="button"
                           onClick={() => void saveEdit(note)}
-                          className="en-press rounded-lg px-2.5 py-1 text-xs font-bold"
-                          style={{
-                            backgroundColor: 'var(--en-primary)',
-                            color: 'var(--en-primary-ink)',
-                          }}
+                          className="en-press en-btn-primary rounded-lg px-2.5 py-1 text-xs font-bold"
                         >
                           保存便签
                         </button>
@@ -390,30 +346,21 @@ export function NoteList({
                     </div>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3
-                          className="text-sm font-bold leading-snug"
-                          style={{ color: meta.inkVar }}
-                        >
-                          {note.pinnedInList ? (
-                            <span
-                              className="mr-1.5 inline-flex items-center rounded-full bg-en-surface/75 px-1.5 py-0.5 text-[9.5px] font-bold"
-                              style={{ color: meta.inkVar }}
-                            >
-                              置顶
-                            </span>
-                          ) : null}
-                          {note.title || '无标题便签'}
-                        </h3>
-                      </div>
+                      <h3 className="text-sm font-bold leading-snug" style={{ color: meta.inkVar }}>
+                        {note.pinnedInList ? (
+                          <span className="mr-1.5 inline-flex items-center rounded-full bg-en-surface/80 px-1.5 py-0.5 text-[9.5px] font-bold text-en-text-secondary">
+                            置顶
+                          </span>
+                        ) : null}
+                        {note.title || '无标题便签'}
+                      </h3>
 
                       {note.tags.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {note.tags.map((tag) => (
                             <span
                               key={tag}
-                              className="inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-none"
-                              style={getTagCssVars(tag)}
+                              className="inline-flex items-center rounded-full border border-en-border/80 bg-en-surface/75 px-1.5 py-0.5 text-[10px] font-medium leading-none text-en-text-secondary"
                             >
                               #{tag}
                             </span>
@@ -421,7 +368,6 @@ export function NoteList({
                         </div>
                       ) : null}
 
-                      {/* Line-by-line body with inline images, links & one-click → 待办 */}
                       <div className="space-y-1.5">
                         {lines.map((rawLine, lineIdx) => {
                           const trimmed = rawLine.trim();
@@ -435,7 +381,7 @@ export function NoteList({
                             return (
                               <div
                                 key={`${note.id}-img-${lineIdx}`}
-                                className="overflow-hidden rounded-xl border bg-en-surface/80 p-1"
+                                className="overflow-hidden rounded-xl border bg-en-surface/85 p-1"
                                 style={{ borderColor: meta.borderVar }}
                               >
                                 {src ? (
@@ -445,10 +391,7 @@ export function NoteList({
                                     className="max-h-40 w-full rounded-lg object-cover"
                                   />
                                 ) : (
-                                  <div
-                                    className="flex items-center justify-center rounded-lg py-4 text-[11px]"
-                                    style={{ color: meta.mutedVar }}
-                                  >
+                                  <div className="flex items-center justify-center rounded-lg py-4 text-[11px]" style={{ color: meta.mutedVar }}>
                                     图片附件：{filename}
                                   </div>
                                 )}
@@ -463,12 +406,9 @@ export function NoteList({
                           return (
                             <div
                               key={`${note.id}-line-${lineIdx}`}
-                              className="group/line flex items-start justify-between gap-2 rounded-lg px-1 py-0.5 transition-colors hover:bg-en-surface/45"
+                              className="group/line flex items-start justify-between gap-2 rounded-lg px-1 py-0.5 transition-colors hover:bg-en-surface/50"
                             >
-                              <p
-                                className="min-w-0 flex-1 break-words text-xs leading-relaxed"
-                                style={{ color: meta.inkVar }}
-                              >
+                              <p className="min-w-0 flex-1 break-words text-xs leading-relaxed" style={{ color: meta.inkVar }}>
                                 {renderTextWithLinks(trimmed, meta.inkVar)}
                               </p>
 
@@ -486,15 +426,10 @@ export function NoteList({
                               ) : (
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    void handleConvert(note, cleanLine, lineIdx)
-                                  }
+                                  onClick={() => void handleConvert(note, cleanLine, lineIdx)}
                                   aria-label={`将「${cleanLine}」转为今日待办`}
-                                  className="en-press shrink-0 inline-flex items-center gap-0.5 rounded-full border bg-en-surface/80 px-1.5 py-0.5 text-[10px] font-semibold opacity-80 hover:opacity-100"
-                                  style={{
-                                    borderColor: meta.borderVar,
-                                    color: meta.inkVar,
-                                  }}
+                                  className="en-press shrink-0 inline-flex items-center gap-0.5 rounded-full border bg-en-surface/85 px-1.5 py-0.5 text-[10px] font-semibold text-en-text-secondary hover:bg-en-surface hover:text-en-text"
+                                  style={{ borderColor: meta.borderVar }}
                                 >
                                   <ArrowRightCircle size={10} aria-hidden="true" />
                                   待办
@@ -504,7 +439,6 @@ export function NoteList({
                           );
                         })}
 
-                        {/* Render any attachment not already embedded via markdown */}
                         {note.attachments
                           .filter((name) => !renderedAssets.has(name))
                           .map((filename) => {
@@ -512,7 +446,7 @@ export function NoteList({
                             return (
                               <div
                                 key={`${note.id}-att-${filename}`}
-                                className="overflow-hidden rounded-xl border bg-en-surface/80 p-1"
+                                className="overflow-hidden rounded-xl border bg-en-surface/85 p-1"
                                 style={{ borderColor: meta.borderVar }}
                               >
                                 {src ? (
@@ -522,10 +456,7 @@ export function NoteList({
                                     className="max-h-40 w-full rounded-lg object-cover"
                                   />
                                 ) : (
-                                  <div
-                                    className="flex items-center justify-center rounded-lg py-3 text-[11px]"
-                                    style={{ color: meta.mutedVar }}
-                                  >
+                                  <div className="flex items-center justify-center rounded-lg py-3 text-[11px]" style={{ color: meta.mutedVar }}>
                                     附件：{filename}
                                   </div>
                                 )}

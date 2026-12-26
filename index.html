@@ -1,13 +1,21 @@
 <!doctype html>
-<html lang="zh-CN" data-preset="paper" data-theme-mode="system" data-theme="light">
+<html
+  lang="zh-CN"
+  data-preset="paper"
+  data-scene="today"
+  data-theme-mode="system"
+  data-theme="light"
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F6F8FB" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12141A" media="(prefers-color-scheme: dark)" />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFF7EC'/%3E%3Crect x='6' y='6' width='18' height='6' rx='2.5' fill='%233B82F6'/%3E%3Crect x='6' y='13' width='20' height='6' rx='2.5' fill='%23F59E0B'/%3E%3Cpath d='M6 21a2.5 2.5 0 0 1 2.5-2.5H23l3.5 3.5-3.5 3.5H8.5A2.5 2.5 0 0 1 6 23v-2z' fill='%23F05E3E'/%3E%3Ccircle cx='12' cy='22' r='1.6' fill='%23FFFFFF'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFFFFF'/%3E%3Crect x='6' y='6' width='18' height='6' rx='2.5' fill='%232563EB'/%3E%3Crect x='6' y='13' width='20' height='6' rx='2.5' fill='%230D9488'/%3E%3Cpath d='M6 21a2.5 2.5 0 0 1 2.5-2.5H23l3.5 3.5-3.5 3.5H8.5A2.5 2.5 0 0 1 6 23v-2z' fill='%237C3AED'/%3E%3Ccircle cx='12' cy='22' r='1.6' fill='%23FFFFFF'/%3E%3C/svg%3E"
     />
     <title>贴边抽屉便签 · EdgeNote</title>
     <script>
@@ -31,15 +39,19 @@
           }
           var root = document.documentElement;
           root.setAttribute('data-preset', validPreset);
+          root.setAttribute('data-scene', root.getAttribute('data-scene') || 'today');
           root.setAttribute('data-theme-mode', validMode);
           root.setAttribute('data-theme', resolved);
-          root.style.colorScheme = resolved;
+          root.style.colorScheme = validMode === 'system' ? 'light dark' : resolved;
           var params = new URLSearchParams(window.location.search);
           var isTauri =
             '__TAURI_INTERNALS__' in window || '__TAURI__' in window;
           var view = params.get('view');
           if (isTauri || view === 'sticky' || view === 'ear') {
             root.setAttribute('data-transparent-window', 'true');
+            root.style.backgroundColor = 'transparent';
+          } else {
+            root.style.backgroundColor = resolved === 'dark' ? '#12141A' : '#F6F8FB';
           }
         } catch (_err) {
           /* Ignore storage errors and keep CSS prefers-color-scheme defaults */

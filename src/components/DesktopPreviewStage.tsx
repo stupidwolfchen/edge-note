@@ -7,7 +7,6 @@ import {
   PanelLeft,
   PanelRight,
   RotateCcw,
-  Sparkles,
   Sun,
 } from 'lucide-react';
 import { appIconUrl } from '../assets/manifest';
@@ -22,6 +21,7 @@ import {
   updatePreferences,
   updateTask,
 } from '../lib/api';
+import type { SceneKey } from '../lib/colors';
 import { applyTheme, persistTheme } from '../lib/theme';
 import type {
   DockEdge,
@@ -29,7 +29,6 @@ import type {
   StickyNote,
   Task,
   ThemeMode,
-  ThemePreset,
   WorkspaceSnapshot,
 } from '../types';
 import { ReportSparkleIcon } from './ColorIcons';
@@ -80,11 +79,7 @@ function DraggableSticky({
 }: DraggableStickyWrapperProps) {
   const key = `${kind}:${id}`;
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef<{
-    pointerId: number;
-    offsetX: number;
-    offsetY: number;
-  } | null>(null);
+  const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number } | null>(null);
   const [dragging, setDragging] = useState(false);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -96,11 +91,7 @@ function DraggableSticky({
       offsetY: e.clientY - rect.top,
     };
     setDragging(true);
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      /* Ignore synthetic pointer events */
-    }
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Ignore */ }
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -117,37 +108,22 @@ function DraggableSticky({
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
-    } catch {
-      /* Ignore */
-    }
+    } catch { /* Ignore */ }
   };
 
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const step = 16;
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      onMove(key, clampStickyPos(initialPos.x - step, initialPos.y));
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      onMove(key, clampStickyPos(initialPos.x + step, initialPos.y));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      onMove(key, clampStickyPos(initialPos.x, initialPos.y - step));
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      onMove(key, clampStickyPos(initialPos.x, initialPos.y + step));
-    }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); onMove(key, clampStickyPos(initialPos.x - step, initialPos.y)); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); onMove(key, clampStickyPos(initialPos.x + step, initialPos.y)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); onMove(key, clampStickyPos(initialPos.x, initialPos.y - step)); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); onMove(key, clampStickyPos(initialPos.x, initialPos.y + step)); }
   };
 
   return (
     <div
       ref={containerRef}
       className="fixed z-30"
-      style={{
-        left: `${initialPos.x}px`,
-        top: `${initialPos.y}px`,
-        width: `${STICKY_WIDTH}px`,
-      }}
+      style={{ left: `${initialPos.x}px`, top: `${initialPos.y}px`, width: `${STICKY_WIDTH}px` }}
     >
       <StickyCard
         kind={kind}
@@ -174,6 +150,7 @@ export function DesktopPreviewStage() {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [drawerPinned, setDrawerPinned] = useState(false);
+  const [activeScene, setActiveScene] = useState<SceneKey>('today');
   const [localEarY, setLocalEarY] = useState(0.38);
   const [stickyPositions, setStickyPositions] = useState<Record<string, StickyPos>>({});
   const [calendarSignal, setCalendarSignal] = useState(0);
@@ -191,15 +168,15 @@ export function DesktopPreviewStage() {
     setLocalEarY(next.deviceState.earTabYRatio);
   }, []);
 
+  const handleSceneChange = useCallback((scene: SceneKey) => {
+    setActiveScene(scene);
+  }, []);
+
   useEffect(() => {
     void loadSnapshot();
     let dispose: (() => void) | null = null;
-    void onWorkspaceUpdated(() => void loadSnapshot()).then((fn) => {
-      dispose = fn;
-    });
-    return () => {
-      dispose?.();
-    };
+    void onWorkspaceUpdated(() => void loadSnapshot()).then((fn) => { dispose = fn; });
+    return () => { dispose?.(); };
   }, [loadSnapshot]);
 
   const dockEdge: DockEdge = snapshot?.deviceState.dockEdge ?? 'right';
@@ -212,14 +189,10 @@ export function DesktopPreviewStage() {
     if (!snapshot) return [];
     const items: Array<{ kind: StickyKind; id: string; task?: Task; note?: StickyNote }> = [];
     for (const task of [...snapshot.todayTasks, ...snapshot.triageTasks, ...snapshot.inboxTasks]) {
-      if (task.status === 'todo' && task.pinnedSticky) {
-        items.push({ kind: 'task', id: task.id, task });
-      }
+      if (task.status === 'todo' && task.pinnedSticky) items.push({ kind: 'task', id: task.id, task });
     }
     for (const note of snapshot.notes) {
-      if (note.pinnedSticky) {
-        items.push({ kind: 'note', id: note.id, note });
-      }
+      if (note.pinnedSticky) items.push({ kind: 'note', id: note.id, note });
     }
     return items.slice(0, 3);
   }, [snapshot]);
@@ -231,14 +204,6 @@ export function DesktopPreviewStage() {
   const toggleDockEdge = async () => {
     const nextEdge: DockEdge = dockEdge === 'right' ? 'left' : 'right';
     await updateLocalDeviceState({ dockEdge: nextEdge });
-    await loadSnapshot();
-  };
-
-  const switchPreset = async (preset: ThemePreset) => {
-    if (!snapshot) return;
-    persistTheme(preset, snapshot.preferences.themeMode);
-    applyTheme(preset, snapshot.preferences.themeMode);
-    await updatePreferences({ themePreset: preset });
     await loadSnapshot();
   };
 
@@ -268,7 +233,7 @@ export function DesktopPreviewStage() {
   }
 
   const modeLabel: Record<ThemeMode, string> = {
-    system: '系统',
+    system: '跟随系统',
     light: '浅色',
     dark: '深色',
   };
@@ -280,28 +245,14 @@ export function DesktopPreviewStage() {
         : Monitor;
 
   return (
-    <div className="relative h-full w-full overflow-hidden en-dot-grid text-en-ink">
-      {/* Subtle joyful pastel desktop ambient glows (token-backed) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full opacity-45 blur-3xl"
-        style={{ backgroundColor: 'var(--en-amber-soft)' }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-1/3 h-80 w-80 rounded-full opacity-45 blur-3xl"
-        style={{ backgroundColor: 'var(--en-sky-soft)' }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-20 top-1/3 h-96 w-96 rounded-full opacity-40 blur-3xl"
-        style={{ backgroundColor: 'var(--en-violet-soft)' }}
-      />
-
-      {/* Slim interactive desktop showcase toolbar */}
+    <div
+      data-scene={activeScene}
+      className="relative h-full w-full overflow-hidden en-dot-grid text-en-text"
+    >
+      {/* Clean modern slim glass toolbar (no dual theme preset toggle!) */}
       <nav
         aria-label="桌面预览控制栏"
-        className="en-glass-bar fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between gap-2 border-b border-en-border px-3 shadow-sm"
+        className="en-glass-bar fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between gap-2 border-b border-en-border px-3"
       >
         <div className="flex min-w-0 items-center gap-2">
           <img
@@ -309,19 +260,11 @@ export function DesktopPreviewStage() {
             alt="EdgeNote"
             className="h-7 w-7 shrink-0 rounded-lg border border-en-border"
           />
-          <span className="truncate text-xs font-extrabold tracking-tight text-en-ink">
+          <span className="truncate text-xs font-extrabold tracking-tight text-en-text">
             EdgeNote
           </span>
-          <span
-            className="hidden sm:inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold"
-            style={{
-              backgroundColor: 'var(--en-primary-soft)',
-              color: 'var(--en-primary-text-soft)',
-              borderColor: 'var(--en-primary-border)',
-            }}
-          >
-            <Sparkles size={10} aria-hidden="true" />
-            浏览器互动预览
+          <span className="hidden sm:inline-flex items-center rounded-full border border-en-border bg-en-surface-subtle px-2 py-0.5 text-[10px] font-semibold text-en-text-secondary">
+            桌面互动预览
           </span>
         </div>
 
@@ -330,11 +273,19 @@ export function DesktopPreviewStage() {
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
             className="en-press shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold"
-            style={{
-              backgroundColor: drawerOpen ? 'var(--en-primary-soft)' : 'var(--en-surface)',
-              color: drawerOpen ? 'var(--en-primary-text-soft)' : 'var(--en-ink)',
-              borderColor: drawerOpen ? 'var(--en-primary-border)' : 'var(--en-border)',
-            }}
+            style={
+              drawerOpen
+                ? {
+                    backgroundColor: 'var(--en-scene-soft)',
+                    color: 'var(--en-scene-text)',
+                    borderColor: 'var(--en-scene-border)',
+                  }
+                : {
+                    backgroundColor: 'var(--en-surface)',
+                    color: 'var(--en-text)',
+                    borderColor: 'var(--en-border)',
+                  }
+            }
           >
             {drawerOpen ? '收起抽屉' : '展开抽屉'}
           </button>
@@ -342,64 +293,21 @@ export function DesktopPreviewStage() {
           <button
             type="button"
             onClick={() => void toggleDockEdge()}
-            className="en-press inline-flex shrink-0 items-center gap-1 rounded-lg border border-en-border bg-en-surface px-2 py-1 text-[11px] font-bold text-en-ink hover:bg-en-surface-2"
+            className="en-press inline-flex shrink-0 items-center gap-1 rounded-lg border border-en-border bg-en-surface px-2 py-1 text-[11px] font-semibold text-en-text hover:bg-en-surface-subtle"
             title="切换左右停靠边"
           >
-            {dockEdge === 'right' ? (
-              <PanelRight size={13} aria-hidden="true" />
-            ) : (
-              <PanelLeft size={13} aria-hidden="true" />
-            )}
+            {dockEdge === 'right' ? <PanelRight size={13} aria-hidden="true" /> : <PanelLeft size={13} aria-hidden="true" />}
             <span className="hidden md:inline">{dockEdge === 'right' ? '靠右' : '靠左'}</span>
           </button>
-
-          <div className="inline-flex shrink-0 rounded-lg border border-en-border bg-en-surface p-0.5">
-            <button
-              type="button"
-              aria-pressed={snapshot.preferences.themePreset === 'paper'}
-              onClick={() => void switchPreset('paper')}
-              className="en-press rounded-md px-2 py-0.5 text-[11px] font-bold"
-              style={{
-                backgroundColor:
-                  snapshot.preferences.themePreset === 'paper'
-                    ? 'var(--en-amber-soft)'
-                    : 'transparent',
-                color:
-                  snapshot.preferences.themePreset === 'paper'
-                    ? 'var(--en-amber)'
-                    : 'var(--en-muted)',
-              }}
-            >
-              彩纸
-            </button>
-            <button
-              type="button"
-              aria-pressed={snapshot.preferences.themePreset === 'celadon'}
-              onClick={() => void switchPreset('celadon')}
-              className="en-press rounded-md px-2 py-0.5 text-[11px] font-bold"
-              style={{
-                backgroundColor:
-                  snapshot.preferences.themePreset === 'celadon'
-                    ? 'var(--en-emerald-soft)'
-                    : 'transparent',
-                color:
-                  snapshot.preferences.themePreset === 'celadon'
-                    ? 'var(--en-emerald)'
-                    : 'var(--en-muted)',
-              }}
-            >
-              青釉
-            </button>
-          </div>
 
           <button
             type="button"
             onClick={() => void cycleThemeMode()}
-            aria-label={`切换深浅模式，当前${modeLabel[snapshot.preferences.themeMode]}`}
-            className="en-press inline-flex shrink-0 items-center gap-1 rounded-lg border border-en-border bg-en-surface px-2 py-1 text-[11px] font-bold text-en-ink hover:bg-en-surface-2"
+            aria-label={`切换外观模式，当前${modeLabel[snapshot.preferences.themeMode]}`}
+            className="en-press inline-flex shrink-0 items-center gap-1 rounded-lg border border-en-border bg-en-surface px-2.5 py-1 text-[11px] font-semibold text-en-text hover:bg-en-surface-subtle"
           >
             <ModeIcon size={12} aria-hidden="true" />
-            <span className="hidden md:inline">{modeLabel[snapshot.preferences.themeMode]}</span>
+            <span>{modeLabel[snapshot.preferences.themeMode]}</span>
           </button>
 
           <button
@@ -409,7 +317,7 @@ export function DesktopPreviewStage() {
               setCalendarSignal((s) => s + 1);
             }}
             aria-label="打开日程日历"
-            className="en-press hidden sm:inline-flex shrink-0 items-center gap-1 rounded-lg border border-en-border bg-en-surface px-2 py-1 text-[11px] font-bold text-en-sky hover:bg-en-sky-soft"
+            className="en-press hidden sm:inline-flex shrink-0 items-center gap-1 rounded-lg border border-en-border bg-en-surface px-2 py-1 text-[11px] font-semibold text-en-text-secondary hover:bg-en-surface-subtle hover:text-en-text"
           >
             <Calendar size={12} aria-hidden="true" />
             日历
@@ -422,7 +330,7 @@ export function DesktopPreviewStage() {
               setReportSignal((s) => s + 1);
             }}
             aria-label="打开日报"
-            className="en-press hidden sm:inline-flex shrink-0 items-center gap-1 rounded-lg border border-en-border bg-en-surface px-2 py-1 text-[11px] font-bold text-en-violet hover:bg-en-violet-soft"
+            className="en-press hidden sm:inline-flex shrink-0 items-center gap-1 rounded-lg border border-en-border bg-en-surface px-2 py-1 text-[11px] font-semibold text-en-text-secondary hover:bg-en-surface-subtle hover:text-en-text"
           >
             <ReportSparkleIcon size={14} />
             日报
@@ -433,98 +341,59 @@ export function DesktopPreviewStage() {
             onClick={handleResetDemo}
             aria-label="重置示例数据"
             title="重置示例数据"
-            className="en-press flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-en-border bg-en-surface text-en-muted hover:bg-en-surface-2 hover:text-en-ink"
+            className="en-press flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-en-border bg-en-surface text-en-muted hover:bg-en-surface-subtle hover:text-en-text"
           >
             <RotateCcw size={12} aria-hidden="true" />
           </button>
         </div>
       </nav>
 
-      {/* Mock desktop document card in the background */}
+      {/* Calm minimalist mock desktop document card (zero rainbow boxes inside!) */}
       <div
         className={[
           'flex h-full w-full items-center px-6 lg:px-8 pt-16 pb-8 transition-all duration-300',
           dockEdge === 'right'
-            ? drawerOpen
-              ? 'justify-start lg:pr-[430px]'
-              : 'justify-center'
-            : drawerOpen
-              ? 'justify-end lg:pl-[430px]'
-              : 'justify-center',
+            ? drawerOpen ? 'justify-start lg:pr-[430px]' : 'justify-center'
+            : drawerOpen ? 'justify-end lg:pl-[430px]' : 'justify-center',
         ].join(' ')}
       >
         <section
           aria-label="示例工作桌面"
-          className="hidden md:flex w-full max-w-[420px] flex-col gap-3 rounded-3xl border border-en-border bg-en-surface/80 p-6 shadow-card backdrop-blur-sm"
+          className="hidden md:flex w-full max-w-[420px] flex-col gap-3 rounded-3xl border border-en-border bg-en-surface/85 p-6 shadow-card backdrop-blur-sm"
         >
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'var(--en-tag-coral-vivid)' }} />
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'var(--en-amber-vivid)' }} />
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: 'var(--en-emerald-vivid)' }} />
-            <span className="ml-2 text-[11px] font-semibold text-en-muted">
-              模拟日常工作窗口 · Weekly_Review.md
+            <span className="h-2.5 w-2.5 rounded-full bg-en-border-strong" />
+            <span className="h-2.5 w-2.5 rounded-full bg-en-border-strong" />
+            <span className="h-2.5 w-2.5 rounded-full bg-en-border-strong" />
+            <span className="ml-2 text-[11px] font-medium text-en-muted">
+              Weekly_Review.md
             </span>
           </div>
 
-          <h2 className="text-lg font-extrabold tracking-tight text-en-ink">
+          <h2 className="text-lg font-extrabold tracking-tight text-en-text">
             抬手就能记，用完就轻轻收起
           </h2>
-          <p className="text-xs leading-relaxed text-en-ink-2">
-            EdgeNote 像一叠贴在显示器边缘的彩纸便利贴。不打断当前文档，却随时可以拉出抽屉、撕下重点贴纸，或者一键把便签里的某一行变成今日待办。
+          <p className="text-xs leading-relaxed text-en-text-secondary">
+            让干净的桌面留给当下工作，把灵感、待办和彩色便利贴收纳在屏幕边缘。切换右侧「今日 / 收集箱 / 便签」，体验随场景流动的色彩与插画。
           </p>
 
-          <div className="grid grid-cols-2 gap-2 pt-1">
+          <ul className="divide-y divide-en-border border-t border-en-border pt-1 text-xs">
             {[
-              {
-                title: '拖动边缘耳签',
-                desc: '按住右侧彩签上下拖动，找最顺手的高度',
-                bg: 'var(--en-tag-coral-soft)',
-                border: 'var(--en-tag-coral-border)',
-                color: 'var(--en-tag-coral-text)',
-              },
-              {
-                title: '智能解析短句',
-                desc: '输入「明天 15:00 评审 #设计 !重要」自动拆标签',
-                bg: 'var(--en-sky-soft)',
-                border: 'var(--en-sky-border)',
-                color: 'var(--en-sky)',
-              },
-              {
-                title: '撕下小贴纸',
-                desc: '最多 3 张彩纸贴纸常驻桌面，可随时拖拽',
-                bg: 'var(--en-amber-soft)',
-                border: 'var(--en-amber-border)',
-                color: 'var(--en-amber)',
-              },
-              {
-                title: '便签一行转待办',
-                desc: '切到「便签」页，点每行右侧「待办」直接入今日',
-                bg: 'var(--en-violet-soft)',
-                border: 'var(--en-violet-border)',
-                color: 'var(--en-violet)',
-              },
+              { title: '拖动边缘耳签', desc: '收起抽屉后可上下拖动耳签，或用方向键微调' },
+              { title: '智能解析短句', desc: '输入「明天 15:00 评审 #工作 !重要」自动拆解' },
+              { title: '撕下彩色贴纸', desc: '最多 3 张便利贴常驻桌面，可随时拖拽和计时' },
+              { title: '便签一行转待办', desc: '切到「便签」页，点每行右侧「待办」直接入今日' },
             ].map((tip) => (
-              <div
-                key={tip.title}
-                className="rounded-2xl border p-2.5"
-                style={{
-                  backgroundColor: tip.bg,
-                  borderColor: tip.border,
-                }}
-              >
-                <div className="text-[11.5px] font-bold" style={{ color: tip.color }}>
-                  {tip.title}
-                </div>
-                <p className="mt-0.5 text-[10.5px] leading-snug text-en-ink-2">
-                  {tip.desc}
-                </p>
-              </div>
+              <li key={tip.title} className="flex items-baseline justify-between gap-3 py-2">
+                <span className="shrink-0 font-semibold text-en-text">{tip.title}</span>
+                <span className="text-right text-[11px] text-en-muted">{tip.desc}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       </div>
 
-      {/* Up to 3 draggable tear-off desktop stickies */}
+      {/* Up to 3 draggable vivid Post-it desktop stickies */}
       {pinnedStickies.map((item, idx) => {
         const key = `${item.kind}:${item.id}`;
         const rawX =
@@ -538,8 +407,7 @@ export function DesktopPreviewStage() {
                   Math.max(428, window.innerWidth - 452 - STICKY_WIDTH - 48 - idx * 20)
                 )
               : Math.max(32, window.innerWidth - 300 - idx * 24);
-        const rawY = 96 + idx * 54;
-        const pos = stickyPositions[key] ?? clampStickyPos(rawX, rawY);
+        const pos = stickyPositions[key] ?? clampStickyPos(rawX, 96 + idx * 54);
         return (
           <DraggableSticky
             key={key}
@@ -572,13 +440,14 @@ export function DesktopPreviewStage() {
         );
       })}
 
-      {/* Docked draggable EarTab (shown when drawer is collapsed) */}
+      {/* Docked draggable EarTab synced with activeScene */}
       {!drawerOpen ? (
         <EarTab
           dockEdge={dockEdge}
           yRatio={localEarY}
           remainingCount={remainingToday}
           triageCount={snapshot.triageTasks.length}
+          activeScene={activeScene}
           hoverToOpen={snapshot.deviceState.hoverToOpen}
           isDrawerOpen={drawerOpen}
           onOpen={() => setDrawerOpen(true)}
@@ -606,6 +475,7 @@ export function DesktopPreviewStage() {
             externalCalendarSignal={calendarSignal}
             externalReportSignal={reportSignal}
             onSnapshotChange={handleSnapshotChange}
+            onSceneChange={handleSceneChange}
           />
         </div>
       ) : null}

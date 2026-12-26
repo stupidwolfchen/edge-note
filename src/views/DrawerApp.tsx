@@ -9,7 +9,12 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { appIconUrl } from '../assets/manifest';
+import {
+  appIconUrl,
+  sceneInboxUrl,
+  sceneNotesUrl,
+  sceneTodayUrl,
+} from '../assets/manifest';
 import {
   convertNoteLineToTask,
   createTask,
@@ -30,7 +35,8 @@ import {
   updateTask,
   upsertNote,
 } from '../lib/api';
-import { getTagCssVars } from '../lib/colors';
+import { SCENE_META } from '../lib/colors';
+import type { SceneKey } from '../lib/colors';
 import { isImeKeyEvent } from '../lib/ime';
 import { applyTheme } from '../lib/theme';
 import type {
@@ -68,7 +74,14 @@ export interface DrawerAppProps {
   externalCalendarSignal?: number;
   externalReportSignal?: number;
   onSnapshotChange?: (snapshot: WorkspaceSnapshot) => void;
+  onSceneChange?: (scene: SceneKey) => void;
 }
+
+const SCENE_ILLUSTRATIONS: Record<SceneKey, { src: string; alt: string }> = {
+  today: { src: sceneTodayUrl, alt: '晨光太阳与蓝色对勾徽章插画' },
+  inbox: { src: sceneInboxUrl, alt: '纸飞机飞入薄荷绿收纳盒插画' },
+  notes: { src: sceneNotesUrl, alt: '叠放彩纸便签与紫色钢笔插画' },
+};
 
 export default function DrawerApp({
   embedded = false,
@@ -79,6 +92,7 @@ export default function DrawerApp({
   externalCalendarSignal = 0,
   externalReportSignal = 0,
   onSnapshotChange,
+  onSceneChange,
 }: DrawerAppProps) {
   const captureRef = useRef<CaptureBarHandle | null>(null);
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
@@ -98,6 +112,14 @@ export default function DrawerApp({
   const isPinned = pinnedProp ?? localPinned;
   const onSnapshotChangeRef = useRef(onSnapshotChange);
   onSnapshotChangeRef.current = onSnapshotChange;
+  const onSceneChangeRef = useRef(onSceneChange);
+  onSceneChangeRef.current = onSceneChange;
+
+  // Sync active scene to documentElement & parent stage
+  useEffect(() => {
+    document.documentElement.dataset.scene = activeTab;
+    onSceneChangeRef.current?.(activeTab);
+  }, [activeTab]);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -121,18 +143,12 @@ export default function DrawerApp({
     let disposeSync: (() => void) | null = null;
     let disposeFocus: (() => void) | null = null;
 
-    void onWorkspaceUpdated(() => void loadSnapshot()).then((fn) => {
-      disposeWs = fn;
-    });
-    void onSyncStatusChanged((status) => setSyncStatus(status)).then((fn) => {
-      disposeSync = fn;
-    });
+    void onWorkspaceUpdated(() => void loadSnapshot()).then((fn) => { disposeWs = fn; });
+    void onSyncStatusChanged((status) => setSyncStatus(status)).then((fn) => { disposeSync = fn; });
     void onDrawerFocusCapture(() => {
       setSettingsOpen(false);
       window.setTimeout(() => captureRef.current?.focus(), 20);
-    }).then((fn) => {
-      disposeFocus = fn;
-    });
+    }).then((fn) => { disposeFocus = fn; });
 
     return () => {
       disposeWs?.();
@@ -141,7 +157,6 @@ export default function DrawerApp({
     };
   }, [loadSnapshot]);
 
-  // Open modals when triggered from DesktopPreviewStage top bar
   useEffect(() => {
     if (externalCalendarSignal > 0) setCalendarOpen(true);
   }, [externalCalendarSignal]);
@@ -150,7 +165,6 @@ export default function DrawerApp({
     if (externalReportSignal > 0) setReportOpen(true);
   }, [externalReportSignal]);
 
-  // Live search via IPC searchWorkspace
   const isFiltered = Boolean(searchQuery.trim() || selectedTag);
   useEffect(() => {
     if (!isFiltered) {
@@ -161,23 +175,17 @@ export default function DrawerApp({
     void searchWorkspace({ query: searchQuery, tag: selectedTag }).then((res) => {
       if (active) setSearchResult({ tasks: res.tasks, notes: res.notes });
     });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [isFiltered, searchQuery, selectedTag, refreshKey]);
 
   const handleCollapse = useCallback(() => {
-    if (onCollapse) {
-      onCollapse();
-    } else {
-      void setDrawerState('ear');
-    }
+    if (onCollapse) onCollapse();
+    else void setDrawerState('ear');
   }, [onCollapse]);
 
   const handleTogglePin = useCallback(() => {
-    if (onTogglePin) {
-      onTogglePin();
-    } else {
+    if (onTogglePin) onTogglePin();
+    else {
       setLocalPinned((prev) => {
         const next = !prev;
         void setDrawerState(next ? 'pinned' : 'open');
@@ -186,7 +194,6 @@ export default function DrawerApp({
     }
   }, [onTogglePin]);
 
-  // Global Esc to collapse when unpinned (IME & modal guarded)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -196,9 +203,7 @@ export default function DrawerApp({
         setSettingsOpen(false);
         return;
       }
-      if (!isPinned) {
-        handleCollapse();
-      }
+      if (!isPinned) handleCollapse();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -210,14 +215,11 @@ export default function DrawerApp({
     const list = snapshot?.todayTasks ?? [];
     const total = list.length;
     const done = list.filter((t) => t.status === 'done').length;
-    const remaining = total - done;
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-    return { total, done, remaining, pct };
+    return { total, done, remaining: total - done, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
   }, [snapshot?.todayTasks]);
 
   const tagEntries = useMemo(() => {
-    const counts = snapshot?.tagCounts ?? {};
-    return Object.entries(counts)
+    return Object.entries(snapshot?.tagCounts ?? {})
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .slice(0, 14);
   }, [snapshot?.tagCounts]);
@@ -225,8 +227,7 @@ export default function DrawerApp({
   const visibleTodayTasks = useMemo(() => {
     if (!snapshot) return [];
     if (!isFiltered) return snapshot.todayTasks;
-    const matched = searchResult?.tasks ?? [];
-    return matched.filter(
+    return (searchResult?.tasks ?? []).filter(
       (t) => t.bucket === 'scheduled' && t.scheduledDate === snapshot.logicalToday
     );
   }, [snapshot, isFiltered, searchResult]);
@@ -234,8 +235,7 @@ export default function DrawerApp({
   const visibleInboxTasks = useMemo(() => {
     if (!snapshot) return [];
     if (!isFiltered) return snapshot.inboxTasks;
-    const matched = searchResult?.tasks ?? [];
-    return matched.filter((t) => t.bucket === 'inbox');
+    return (searchResult?.tasks ?? []).filter((t) => t.bucket === 'inbox');
   }, [snapshot, isFiltered, searchResult]);
 
   const visibleNotes = useMemo(() => {
@@ -276,20 +276,14 @@ export default function DrawerApp({
   };
 
   const handleDeleteSubtask = async (task: Task, subId: string) => {
-    const next = task.subtasks.filter((s) => s.id !== subId);
-    await updateTask({ id: task.id, subtasks: next });
+    await updateTask({ id: task.id, subtasks: task.subtasks.filter((s) => s.id !== subId) });
     await loadSnapshot();
   };
 
   const handleToggleSticky = async (kind: 'task' | 'note', id: string) => {
     const res = await toggleTearOffSticky(kind, id);
-    if (res.limitReached) {
-      notify(res.message ?? '桌面贴纸最多同时钉住 3 张，先收回一张吧');
-    } else if (res.pinnedSticky) {
-      notify('已撕下贴到桌面');
-    } else {
-      notify('已收回贴纸');
-    }
+    if (res.limitReached) notify(res.message ?? '桌面贴纸最多同时钉住 3 张，先收回一张吧');
+    else notify(res.pinnedSticky ? '已撕下贴到桌面' : '已收回贴纸');
     await loadSnapshot();
   };
 
@@ -334,8 +328,8 @@ export default function DrawerApp({
 
   if (!snapshot) {
     return (
-      <div className="flex h-full w-full items-center justify-center rounded-drawer border border-en-border bg-en-bg text-xs font-semibold text-en-muted shadow-drawer">
-        正在展开彩纸手账…
+      <div className="flex h-full w-full items-center justify-center rounded-drawer border border-en-border bg-en-surface text-xs font-semibold text-en-muted shadow-drawer">
+        正在展开 EdgeNote…
       </div>
     );
   }
@@ -344,43 +338,18 @@ export default function DrawerApp({
     !hintDismissed &&
     (!snapshot.deviceState.onboardingDone || !snapshot.deviceState.autostartEnabled);
   const effectiveSyncStatus = syncStatus ?? snapshot.syncStatus;
+  const sceneMeta = SCENE_META[activeTab];
+  const sceneArt = SCENE_ILLUSTRATIONS[activeTab];
 
   const tabs: Array<{
     key: CaptureTab;
     label: string;
     count: number;
     icon: typeof TodaySunCheckIcon;
-    bg: string;
-    text: string;
-    border: string;
   }> = [
-    {
-      key: 'today',
-      label: '今日',
-      count: todayStats.remaining,
-      icon: TodaySunCheckIcon,
-      bg: 'var(--en-tag-coral-soft)',
-      text: 'var(--en-tag-coral-text)',
-      border: 'var(--en-tag-coral-border)',
-    },
-    {
-      key: 'inbox',
-      label: '收集箱',
-      count: snapshot.inboxTasks.filter((t) => t.status === 'todo').length,
-      icon: InboxTrayIcon,
-      bg: 'var(--en-sky-soft)',
-      text: 'var(--en-sky)',
-      border: 'var(--en-sky-border)',
-    },
-    {
-      key: 'notes',
-      label: '便签',
-      count: snapshot.notes.length,
-      icon: NotesPadIcon,
-      bg: 'var(--en-violet-soft)',
-      text: 'var(--en-violet)',
-      border: 'var(--en-violet-border)',
-    },
+    { key: 'today', label: '今日', count: todayStats.remaining, icon: TodaySunCheckIcon },
+    { key: 'inbox', label: '收集箱', count: snapshot.inboxTasks.filter((t) => t.status === 'todo').length, icon: InboxTrayIcon },
+    { key: 'notes', label: '便签', count: snapshot.notes.length, icon: NotesPadIcon },
   ];
 
   const shortToday = `${Number(snapshot.logicalToday.slice(5, 7))}月${Number(
@@ -389,53 +358,33 @@ export default function DrawerApp({
 
   return (
     <div
-      className={[
-        'relative flex h-full w-full flex-col overflow-hidden bg-en-bg en-dot-grid text-en-ink',
-        embedded ? 'rounded-drawer border border-en-border shadow-drawer' : 'rounded-drawer border border-en-border shadow-drawer',
-      ].join(' ')}
+      data-scene={activeTab}
+      className="relative flex h-full w-full flex-col overflow-hidden rounded-drawer border border-en-border bg-en-bg text-en-text shadow-drawer"
     >
-      {/* Slim colorful stationery top edge */}
-      <div aria-hidden="true" className="h-1 w-full shrink-0 en-progress-rainbow" />
-
-      {/* Header */}
-      <header className="shrink-0 space-y-2 border-b border-en-border bg-en-surface/90 px-3 pt-2.5 pb-2.5 backdrop-blur-sm">
+      {/* Ultra-clean slim header */}
+      <header className="shrink-0 border-b border-en-border bg-en-surface px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <img
               src={appIconUrl}
               alt="EdgeNote 应用图标"
-              className="h-8 w-8 shrink-0 rounded-xl border border-en-border shadow-sm"
+              className="h-7 w-7 shrink-0 rounded-lg border border-en-border"
             />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h1 className="truncate text-sm font-extrabold tracking-tight text-en-ink">
-                  EdgeNote
-                </h1>
-                <span
-                  className="rounded-full border px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums"
-                  style={{
-                    backgroundColor: 'var(--en-amber-soft)',
-                    color: 'var(--en-amber)',
-                    borderColor: 'var(--en-amber-border)',
-                  }}
-                >
-                  {shortToday}
-                </span>
-              </div>
-              <p className="text-[10.5px] font-medium text-en-muted tabular-nums">
-                今日进度 {todayStats.done}/{todayStats.total} · {todayStats.pct}%
-              </p>
-            </div>
+            <h1 className="truncate text-sm font-extrabold tracking-tight text-en-text">
+              EdgeNote
+            </h1>
+            <span className="shrink-0 rounded-full border border-en-border bg-en-surface-subtle px-2 py-0.5 text-[10px] font-semibold leading-none text-en-text-secondary tabular-nums">
+              {shortToday}
+            </span>
           </div>
 
-          {/* Quick header action icons */}
           <div className="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={() => setCalendarOpen(true)}
               aria-label="打开日程日历"
               title="日程日历"
-              className="en-press flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-en-sky hover:border-en-sky-border hover:bg-en-sky-soft"
+              className="en-press flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-en-text-secondary hover:bg-en-surface-subtle hover:text-en-text"
             >
               <Calendar size={15} aria-hidden="true" />
             </button>
@@ -445,7 +394,7 @@ export default function DrawerApp({
               onClick={() => setReportOpen(true)}
               aria-label="生成日报与周报"
               title="日报 / 周报"
-              className="en-press flex h-7 w-7 items-center justify-center rounded-lg border border-transparent hover:border-en-violet-border hover:bg-en-violet-soft"
+              className="en-press flex h-7 w-7 items-center justify-center rounded-lg border border-transparent hover:bg-en-surface-subtle"
             >
               <ReportSparkleIcon size={17} />
             </button>
@@ -457,11 +406,19 @@ export default function DrawerApp({
               aria-label={isPinned ? '取消固定抽屉' : '固定展开抽屉'}
               title={isPinned ? '取消固定' : '固定展开'}
               className="en-press flex h-7 w-7 items-center justify-center rounded-lg border"
-              style={{
-                backgroundColor: isPinned ? 'var(--en-primary-soft)' : 'transparent',
-                color: isPinned ? 'var(--en-primary-text-soft)' : 'var(--en-ink-2)',
-                borderColor: isPinned ? 'var(--en-primary-border)' : 'transparent',
-              }}
+              style={
+                isPinned
+                  ? {
+                      backgroundColor: 'var(--en-scene-soft)',
+                      color: 'var(--en-scene-text)',
+                      borderColor: 'var(--en-scene-border)',
+                    }
+                  : {
+                      backgroundColor: 'transparent',
+                      color: 'var(--en-text-secondary)',
+                      borderColor: 'transparent',
+                    }
+              }
             >
               <Pin size={14} fill={isPinned ? 'currentColor' : 'none'} aria-hidden="true" />
             </button>
@@ -473,11 +430,19 @@ export default function DrawerApp({
               aria-label="打开偏好设置"
               title="偏好设置"
               className="en-press flex h-7 w-7 items-center justify-center rounded-lg border"
-              style={{
-                backgroundColor: settingsOpen ? 'var(--en-emerald-soft)' : 'transparent',
-                color: settingsOpen ? 'var(--en-emerald)' : 'var(--en-ink-2)',
-                borderColor: settingsOpen ? 'var(--en-emerald-border)' : 'transparent',
-              }}
+              style={
+                settingsOpen
+                  ? {
+                      backgroundColor: 'var(--en-scene-soft)',
+                      color: 'var(--en-scene-text)',
+                      borderColor: 'var(--en-scene-border)',
+                    }
+                  : {
+                      backgroundColor: 'transparent',
+                      color: 'var(--en-text-secondary)',
+                      borderColor: 'transparent',
+                    }
+              }
             >
               <Settings size={15} aria-hidden="true" />
             </button>
@@ -487,36 +452,118 @@ export default function DrawerApp({
               onClick={handleCollapse}
               aria-label="收起到边缘耳签"
               title="收起到耳签 (Esc)"
-              className="en-press flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-en-muted hover:border-en-border hover:bg-en-surface-2 hover:text-en-ink"
+              className="en-press flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-en-muted hover:bg-en-surface-subtle hover:text-en-text"
             >
-              {dockEdge === 'right' ? (
-                <ChevronRight size={16} aria-hidden="true" />
-              ) : (
-                <ChevronLeft size={16} aria-hidden="true" />
-              )}
+              {dockEdge === 'right' ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronLeft size={16} aria-hidden="true" />}
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Colorful rainbow daily progress bar */}
-        <div
-          className="h-2 w-full overflow-hidden rounded-full border border-en-border/60 bg-en-surface-2"
-          role="progressbar"
-          aria-label="今日任务完成进度"
-          aria-valuenow={todayStats.done}
-          aria-valuemin={0}
-          aria-valuemax={Math.max(todayStats.total, 1)}
-        >
+      {/* Scene-Synced 60px Illustrated Banner + Tabs + Search/Tags */}
+      {!settingsOpen ? (
+        <div className="shrink-0 space-y-2.5 px-3 pt-2.5">
+          {/* 60px Compact Illustrated Scene Banner (transparent floating art!) */}
+          <div className="en-scene-banner relative flex min-h-[64px] items-center justify-between gap-2 overflow-hidden rounded-2xl px-3.5 py-2 transition-all duration-300">
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center gap-2">
+                <h2 className="text-[14px] font-extrabold tracking-tight" style={{ color: 'var(--en-scene-text)' }}>
+                  {sceneMeta.label}
+                </h2>
+                {activeTab === 'today' ? (
+                  <span className="rounded-full bg-en-surface/80 px-2 py-0.5 text-[10px] font-bold text-en-text-secondary tabular-nums">
+                    已完成 {todayStats.done}/{todayStats.total}
+                  </span>
+                ) : activeTab === 'inbox' ? (
+                  <span className="rounded-full bg-en-surface/80 px-2 py-0.5 text-[10px] font-bold text-en-text-secondary tabular-nums">
+                    待整理 {tabs[1].count}
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-en-surface/80 px-2 py-0.5 text-[10px] font-bold text-en-text-secondary tabular-nums">
+                    {tabs[2].count} 张便签
+                  </span>
+                )}
+              </div>
+
+              {activeTab === 'today' ? (
+                <div
+                  className="h-1.5 w-full max-w-[180px] overflow-hidden rounded-full bg-en-surface/80"
+                  role="progressbar"
+                  aria-label="今日任务完成进度"
+                  aria-valuenow={todayStats.done}
+                  aria-valuemin={0}
+                  aria-valuemax={Math.max(todayStats.total, 1)}
+                >
+                  <div
+                    className="h-full rounded-full en-progress-rainbow transition-all duration-300"
+                    style={{ width: `${todayStats.total === 0 ? 0 : Math.max(todayStats.pct, 6)}%` }}
+                  />
+                </div>
+              ) : (
+                <p className="truncate text-[11px] font-medium text-en-text-secondary">
+                  {sceneMeta.subtitle}
+                </p>
+              )}
+            </div>
+
+            <img
+              src={sceneArt.src}
+              alt={sceneArt.alt}
+              className="pointer-events-none h-14 w-auto shrink-0 select-none object-contain"
+            />
+          </div>
+
+          {/* Clean 3-tab segmented bar */}
           <div
-            className="h-full rounded-full en-progress-rainbow transition-all duration-300"
-            style={{ width: `${todayStats.total === 0 ? 0 : Math.max(todayStats.pct, 4)}%` }}
-          />
-        </div>
+            role="tablist"
+            aria-label="工作区视图"
+            className="grid grid-cols-3 gap-1 rounded-2xl border border-en-border bg-en-surface p-1 shadow-sm"
+          >
+            {tabs.map((tab) => {
+              const active = activeTab === tab.key;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.key)}
+                  className="en-tab-pill flex min-h-[34px] items-center justify-center gap-1 rounded-xl border px-1.5 py-1 text-xs font-bold"
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--en-scene-soft)',
+                          color: 'var(--en-scene-text)',
+                          borderColor: 'var(--en-scene-border)',
+                        }
+                      : {
+                          backgroundColor: 'transparent',
+                          color: 'var(--en-text-secondary)',
+                          borderColor: 'transparent',
+                        }
+                  }
+                >
+                  <Icon size={16} />
+                  <span>{tab.label}</span>
+                  <span
+                    className="inline-flex min-w-[18px] items-center justify-center rounded-full px-1 py-0.5 text-[10px] font-bold leading-none tabular-nums"
+                    style={
+                      active
+                        ? { backgroundColor: 'var(--en-surface)', color: 'var(--en-scene-text)' }
+                        : { backgroundColor: 'var(--en-surface-subtle)', color: 'var(--en-muted)' }
+                    }
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Search + horizontally scrollable #tag color pills (hidden in settings) */}
-        {!settingsOpen ? (
+          {/* Search + calm neutral monochrome #tag chips */}
           <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 rounded-xl border border-en-border bg-en-bg px-2.5 py-1 focus-within:border-en-primary-vivid">
+            <div className="flex items-center gap-1.5 rounded-xl border border-en-border bg-en-surface px-2.5 py-1.5 focus-within:border-[color:var(--en-scene-vivid)]">
               <Search size={13} className="shrink-0 text-en-muted" aria-hidden="true" />
               <label htmlFor="edgenote-search" className="sr-only">
                 搜索待办或便签
@@ -527,7 +574,7 @@ export default function DrawerApp({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="搜索待办、便签或 #标签…"
-                className="min-w-0 flex-1 bg-transparent text-xs text-en-ink placeholder:text-en-muted focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-xs text-en-text placeholder:text-en-muted focus:outline-none"
               />
               {searchQuery || selectedTag ? (
                 <button
@@ -537,7 +584,7 @@ export default function DrawerApp({
                     setSelectedTag(null);
                   }}
                   aria-label="清除搜索和标签筛选"
-                  className="flex h-5 w-5 items-center justify-center rounded-full text-en-muted hover:bg-en-surface-2 hover:text-en-ink"
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-en-muted hover:bg-en-surface-subtle hover:text-en-text"
                 >
                   <X size={12} aria-hidden="true" />
                 </button>
@@ -558,111 +605,62 @@ export default function DrawerApp({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedTag((curr) => (curr === tag ? null : tag))}
-                      className={[
-                        'en-press shrink-0 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold leading-tight',
-                        active ? 'ring-2 ring-en-primary-vivid ring-offset-1 ring-offset-en-surface' : '',
-                      ].join(' ')}
-                      style={getTagCssVars(tag)}
+                      className="en-press shrink-0 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium leading-tight"
+                      style={
+                        active
+                          ? {
+                              backgroundColor: 'var(--en-scene-soft)',
+                              color: 'var(--en-scene-text)',
+                              borderColor: 'var(--en-scene-border)',
+                            }
+                          : {
+                              backgroundColor: 'var(--en-surface-subtle)',
+                              color: 'var(--en-text-secondary)',
+                              borderColor: 'var(--en-border)',
+                            }
+                      }
                     >
                       <span>#{tag}</span>
-                      <span className="opacity-75 tabular-nums">{count}</span>
+                      <span className="opacity-70 tabular-nums">{count}</span>
                     </button>
                   );
                 })}
               </div>
             ) : null}
           </div>
-        ) : null}
-      </header>
 
-      {/* First-launch gentle autostart hint */}
-      {showAutostartHint && !settingsOpen ? (
-        <div
-          className="mx-3 mt-2.5 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-[11px]"
-          style={{
-            backgroundColor: 'var(--en-emerald-soft)',
-            borderColor: 'var(--en-emerald-border)',
-            color: 'var(--en-emerald)',
-          }}
-        >
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Sparkles size={13} className="shrink-0" aria-hidden="true" />
-            <span className="truncate font-semibold">开启开机驻留，桌边彩签随时待命</span>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={async () => {
-                await updateLocalDeviceState({
-                  autostartEnabled: true,
-                  onboardingDone: true,
-                });
-                notify('已开启开机自动驻留');
-                await loadSnapshot();
-              }}
-              className="en-press rounded-lg border px-2 py-0.5 text-[10.5px] font-bold"
-              style={{
-                backgroundColor: 'var(--en-surface)',
-                color: 'var(--en-emerald)',
-                borderColor: 'var(--en-emerald-border)',
-              }}
-            >
-              开启
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                setHintDismissed(true);
-                await updateLocalDeviceState({ onboardingDone: true });
-              }}
-              aria-label="忽略提示"
-              className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-en-surface/60"
-            >
-              <X size={12} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Colorful 3-tab segmented bar */}
-      {!settingsOpen ? (
-        <div
-          role="tablist"
-          aria-label="工作区视图"
-          className="mx-3 mt-2.5 grid shrink-0 grid-cols-3 gap-1.5 rounded-2xl border border-en-border bg-en-surface p-1 shadow-sm"
-        >
-          {tabs.map((tab) => {
-            const active = activeTab === tab.key;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.key)}
-                className="en-tab-pill flex min-h-[34px] items-center justify-center gap-1 rounded-xl border px-1.5 py-1 text-xs font-bold"
-                style={{
-                  backgroundColor: active ? tab.bg : 'transparent',
-                  color: active ? tab.text : 'var(--en-muted)',
-                  borderColor: active ? tab.border : 'transparent',
-                  boxShadow: active ? 'var(--en-shadow-card)' : undefined,
-                }}
-              >
-                <Icon size={16} />
-                <span>{tab.label}</span>
-                <span
-                  className="inline-flex min-w-[18px] items-center justify-center rounded-full px-1 py-0.5 text-[10px] font-bold leading-none tabular-nums"
-                  style={{
-                    backgroundColor: active ? 'var(--en-surface)' : 'var(--en-surface-2)',
-                    color: active ? tab.text : 'var(--en-muted)',
+          {showAutostartHint ? (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-en-border bg-en-surface px-2.5 py-2 text-[11px] text-en-text-secondary">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <Sparkles size={13} className="shrink-0" style={{ color: 'var(--en-scene-text)' }} aria-hidden="true" />
+                <span className="truncate font-medium">开启开机驻留，桌边耳签随时待命</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await updateLocalDeviceState({ autostartEnabled: true, onboardingDone: true });
+                    notify('已开启开机自动驻留');
+                    await loadSnapshot();
                   }}
+                  className="en-press en-btn-primary rounded-lg px-2 py-0.5 text-[10.5px] font-bold"
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+                  开启
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setHintDismissed(true);
+                    await updateLocalDeviceState({ onboardingDone: true });
+                  }}
+                  aria-label="忽略提示"
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-en-muted hover:bg-en-surface-subtle hover:text-en-text"
+                >
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -679,9 +677,7 @@ export default function DrawerApp({
           />
         ) : activeTab === 'today' ? (
           <>
-            {!isFiltered ? (
-              <TriageCard tasks={snapshot.triageTasks} onTriage={handleTriage} />
-            ) : null}
+            {!isFiltered ? <TriageCard tasks={snapshot.triageTasks} onTriage={handleTriage} /> : null}
             <TaskList
               mode="today"
               tasks={visibleTodayTasks}
@@ -734,7 +730,6 @@ export default function DrawerApp({
         )}
       </main>
 
-      {/* Bottom capture bar */}
       {!settingsOpen ? (
         <CaptureBar
           ref={captureRef}
@@ -745,23 +740,17 @@ export default function DrawerApp({
         />
       ) : null}
 
-      {/* Floating gentle toast feedback */}
       {toast ? (
         <div
           role="status"
           aria-live="polite"
-          className="en-animate-pop-in pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-en-border-strong bg-en-surface px-3 py-1.5 text-xs font-bold text-en-ink shadow-soft-pop"
-          style={
-            embedded
-              ? { position: 'absolute', bottom: settingsOpen ? '16px' : '92px' }
-              : undefined
-          }
+          className="en-animate-pop-in pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-en-border-strong bg-en-surface px-3 py-1.5 text-xs font-bold text-en-text shadow-soft-pop"
+          style={embedded ? { position: 'absolute', bottom: settingsOpen ? '16px' : '92px' } : undefined}
         >
           {toast}
         </div>
       ) : null}
 
-      {/* Native <dialog> Modals */}
       <CalendarModal
         open={calendarOpen}
         logicalToday={snapshot.logicalToday}

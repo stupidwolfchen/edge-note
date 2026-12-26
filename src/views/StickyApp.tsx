@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEventHandler, PointerEventHandler } from 'react';
 import { Check, ChevronDown, ChevronUp, Pause, Play, Star, X } from 'lucide-react';
+import { CompletionBurst } from '../components/CompletionBurst';
 import { getWorkspaceSnapshot, isTauriEnv, onWorkspaceUpdated, toggleTaskDone, toggleTearOffSticky, updateTask } from '../lib/api';
 import { getNoteCardStyle, getNoteToneMeta } from '../lib/colors';
 import type { NoteColorTone, StickyKind, StickyNote, Task } from '../types';
@@ -35,42 +36,35 @@ export function StickyCard({
   const [subOpen, setSubOpen] = useState(true);
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(task?.focusedSec ?? 0);
+  const [burstKey, setBurstKey] = useState(0);
   const ref = useRef({ elapsed, running, taskId: task?.id, save: onSaveFocusedSec });
   ref.current = { elapsed, running, taskId: task?.id, save: onSaveFocusedSec };
 
-  useEffect(() => {
-    if (!running && task) setElapsed(task.focusedSec);
-  }, [task?.id, task?.focusedSec, running]);
-
+  useEffect(() => { if (!running && task) setElapsed(task.focusedSec); }, [task?.id, task?.focusedSec, running]);
   useEffect(() => {
     if (!running || !task) return;
     const id = window.setInterval(() => setElapsed((p) => p + 1), 1000);
     return () => window.clearInterval(id);
   }, [running, task?.id]);
-
   useEffect(() => () => {
     if (ref.current.running && ref.current.taskId && ref.current.save) {
       void ref.current.save(ref.current.taskId, ref.current.elapsed);
     }
   }, []);
 
-  const tone: NoteColorTone =
-    kind === 'note' ? note?.colorTone ?? 'paper' : task?.priority === 'high' ? 'sand' : 'paper';
+  const tone: NoteColorTone = kind === 'note' ? note?.colorTone ?? 'paper' : task?.priority === 'high' ? 'sand' : 'paper';
   const meta = getNoteToneMeta(tone);
   const visibleSubs = useMemo(() => task?.subtasks.slice(0, 4) ?? [], [task]);
   const extraSubs = Math.max(0, (task?.subtasks.length ?? 0) - 4);
   const doneSubs = task ? task.subtasks.filter((s) => s.done).length : 0;
   const title = kind === 'task' ? task?.title ?? '未找到任务' : note?.title || '无标题便签';
   const stripLabel = kind === 'task' ? '桌面贴纸 · 待办' : '桌面贴纸 · 便签';
-  const bodyLines = (note?.body ?? '')
-    .split('\n').filter((l) => l.trim() && !IMAGE_LINE_RE.test(l)).slice(0, 6);
+  const bodyLines = (note?.body ?? '').split('\n').filter((l) => l.trim() && !IMAGE_LINE_RE.test(l)).slice(0, 6);
 
   const toggleTimer = () => {
     if (!task) return;
-    if (running) {
-      setRunning(false);
-      void onSaveFocusedSec?.(task.id, ref.current.elapsed);
-    } else setRunning(true);
+    if (running) { setRunning(false); void onSaveFocusedSec?.(task.id, ref.current.elapsed); }
+    else setRunning(true);
   };
 
   return (
@@ -78,39 +72,32 @@ export function StickyCard({
       className="en-animate-sticky flex w-full flex-col overflow-hidden rounded-2xl border shadow-sticky"
       style={{ ...getNoteCardStyle(tone), borderWidth: '1.5px' }}
     >
+      {/* Sleek solid vivid top ribbon */}
       <div
-        className="en-washi-strip flex items-center justify-between gap-2 px-2.5 py-1.5"
-        style={{ backgroundColor: meta.accentVar }}
+        className="en-washi-strip flex items-center justify-between gap-2 px-3 py-1.5"
+        style={{ backgroundColor: meta.ribbonVar }}
         data-tauri-drag-region={tauriDragWindow ? true : undefined}
       >
         {dragHandleProps ? (
           <button
             type="button"
-            onPointerDown={dragHandleProps.onPointerDown}
-            onPointerMove={dragHandleProps.onPointerMove}
-            onPointerUp={dragHandleProps.onPointerUp}
-            onPointerCancel={dragHandleProps.onPointerCancel}
+            onPointerDown={dragHandleProps.onPointerDown} onPointerMove={dragHandleProps.onPointerMove}
+            onPointerUp={dragHandleProps.onPointerUp} onPointerCancel={dragHandleProps.onPointerCancel}
             onKeyDown={dragHandleProps.onKeyDown}
             aria-label={dragHandleProps.ariaLabel ?? `拖动贴纸「${title}」，可用方向键移动`}
-            className={`flex-1 truncate text-left text-[10px] font-bold tracking-wider ${dragHandleProps.dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-            style={{ color: 'var(--en-primary-ink)', touchAction: 'none', WebkitUserSelect: 'none' }}
+            className={`flex flex-1 items-center text-left ${dragHandleProps.dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+            style={{ touchAction: 'none', WebkitUserSelect: 'none' }}
           >
-            {stripLabel}
+            <span className="truncate rounded-full bg-en-surface/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-en-text">{stripLabel}</span>
           </button>
         ) : (
-          <span
-            className="flex-1 select-none truncate text-[10px] font-bold tracking-wider"
-            style={{ color: 'var(--en-primary-ink)' }}
-            data-tauri-drag-region={tauriDragWindow ? true : undefined}
-          >
-            {stripLabel}
+          <span className="flex flex-1 items-center select-none" data-tauri-drag-region={tauriDragWindow ? true : undefined}>
+            <span className="inline-block truncate rounded-full bg-en-surface/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-en-text">{stripLabel}</span>
           </span>
         )}
         <button
-          type="button"
-          onClick={() => void onUnpin()}
-          aria-label={`收回贴纸「${title}」`}
-          className="en-press flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-en-surface/85 text-en-ink hover:bg-en-surface"
+          type="button" onClick={() => void onUnpin()} aria-label={`收回贴纸「${title}」`}
+          className="en-press flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-en-surface/90 text-en-text hover:bg-en-surface"
         >
           <X size={13} strokeWidth={2.4} aria-hidden="true" />
         </button>
@@ -119,20 +106,23 @@ export function StickyCard({
       <div className="space-y-2.5 p-3">
         <div className="flex items-start gap-2.5">
           {kind === 'task' && task ? (
-            <button
-              type="button"
-              onClick={() => { setRunning(false); void onCompleteTask?.(task.id); }}
-              aria-label={`完成任务「${task.title}」并收回贴纸`}
-              className="en-press mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 bg-en-surface/80"
-              style={{ borderColor: meta.accentVar, color: meta.inkVar }}
-            >
-              {task.status === 'done' ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : null}
-            </button>
+            <span className="en-burst-origin mt-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => { setRunning(false); setBurstKey((k) => k + 1); window.setTimeout(() => void onCompleteTask?.(task.id), 240); }}
+                aria-label={`完成任务「${task.title}」并收回贴纸`}
+                className="en-press flex h-6 w-6 items-center justify-center rounded-full border-2 bg-en-surface/85"
+                style={{ borderColor: meta.ribbonVar, color: meta.inkVar }}
+              >
+                {task.status === 'done' || burstKey > 0 ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : null}
+              </button>
+              <CompletionBurst triggerKey={burstKey} />
+            </span>
           ) : null}
           <div className="min-w-0 flex-1">
             <h2 className="break-words text-[14px] font-bold leading-snug" style={{ color: meta.inkVar }}>
               {kind === 'task' && task?.priority === 'high' ? (
-                <Star size={12} fill="currentColor" className="mr-1 inline align-text-top" aria-hidden="true" />
+                <Star size={12} fill="currentColor" className="mr-1 inline align-text-top" style={{ color: meta.ribbonVar }} aria-hidden="true" />
               ) : null}
               {title}
             </h2>
@@ -151,7 +141,7 @@ export function StickyCard({
         ) : null}
 
         {kind === 'task' && task && visibleSubs.length > 0 ? (
-          <div className="rounded-xl border bg-en-surface/55 p-2" style={{ borderColor: meta.borderVar }}>
+          <div className="rounded-xl border bg-en-surface/65 p-2" style={{ borderColor: meta.borderVar }}>
             <button
               type="button"
               aria-expanded={subOpen}
@@ -201,7 +191,7 @@ export function StickyCard({
             type="button"
             onClick={toggleTimer}
             aria-pressed={running}
-            className="en-press inline-flex min-h-[26px] items-center gap-1.5 rounded-full border bg-en-surface/80 px-2.5 py-0.5 text-[11px] font-semibold"
+            className="en-press inline-flex min-h-[26px] items-center gap-1.5 rounded-full border bg-en-surface/85 px-2.5 py-0.5 text-[11px] font-semibold"
             style={{ borderColor: meta.borderVar, color: meta.inkVar }}
           >
             {running ? <Pause size={11} aria-hidden="true" /> : <Play size={11} aria-hidden="true" />}

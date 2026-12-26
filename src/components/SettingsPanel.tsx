@@ -33,7 +33,6 @@ import type {
   SyncedPreferences,
   SyncStatus,
   ThemeMode,
-  ThemePreset,
 } from '../types';
 
 export interface SettingsPanelProps {
@@ -77,14 +76,6 @@ export function SettingsPanel({
     setWebdavUrl(deviceState.webdavUrl ?? '');
     setWebdavUser(deviceState.webdavUsername ?? '');
   }, [deviceState]);
-
-  const handlePresetChange = async (preset: ThemePreset) => {
-    persistTheme(preset, preferences.themeMode);
-    applyTheme(preset, preferences.themeMode);
-    await updatePreferences({ themePreset: preset });
-    await onReload();
-    onNotify(preset === 'paper' ? '已切换到「彩纸手账」' : '已切换到「青釉彩瓷」');
-  };
 
   const handleModeChange = async (mode: ThemeMode) => {
     persistTheme(preferences.themePreset, mode);
@@ -198,33 +189,24 @@ export function SettingsPanel({
 
   return (
     <div className="en-animate-pop-in space-y-3 pb-3">
-      {/* Header back bar */}
       <div className="flex items-center justify-between gap-2 pb-1">
         <button
           type="button"
           onClick={onBack}
-          className="en-press inline-flex items-center gap-1.5 rounded-xl border border-en-border bg-en-surface px-2.5 py-1.5 text-xs font-bold text-en-ink hover:bg-en-surface-2"
+          className="en-press inline-flex items-center gap-1.5 rounded-xl border border-en-border bg-en-surface px-2.5 py-1.5 text-xs font-bold text-en-text hover:bg-en-surface-subtle"
         >
           <ArrowLeft size={14} aria-hidden="true" />
           返回清单
         </button>
-        <h2 className="text-sm font-bold text-en-ink">偏好设置</h2>
+        <h2 className="text-sm font-bold text-en-text">偏好设置</h2>
       </div>
 
       {/* Section 1: 停靠与外观 */}
       <section className="space-y-3 rounded-2xl border border-en-border bg-en-surface p-3 shadow-card">
-        <div className="flex items-center gap-2">
-          <span
-            className="h-4 w-1.5 rounded-full"
-            style={{ backgroundColor: 'var(--en-primary-vivid)' }}
-            aria-hidden="true"
-          />
-          <h3 className="text-xs font-bold text-en-ink">1. 停靠与外观</h3>
-        </div>
+        <h3 className="text-xs font-bold text-en-text">1. 停靠与外观</h3>
 
-        {/* Dock edge */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-en-ink-2">贴边位置</span>
+          <span className="text-xs font-medium text-en-text-secondary">贴边位置</span>
           <div className="inline-flex rounded-xl border border-en-border bg-en-bg p-0.5">
             {(['left', 'right'] as DockEdge[]).map((edge) => {
               const active = deviceState.dockEdge === edge;
@@ -235,10 +217,11 @@ export function SettingsPanel({
                   aria-pressed={active}
                   onClick={() => void handleDockChange(edge)}
                   className="en-press rounded-lg px-2.5 py-1 text-[11px] font-bold"
-                  style={{
-                    backgroundColor: active ? 'var(--en-primary-soft)' : 'transparent',
-                    color: active ? 'var(--en-primary-text-soft)' : 'var(--en-muted)',
-                  }}
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--en-scene-soft)', color: 'var(--en-scene-text)' }
+                      : { backgroundColor: 'transparent', color: 'var(--en-muted)' }
+                  }
                 >
                   {edge === 'left' ? '左侧停靠' : '右侧停靠'}
                 </button>
@@ -247,9 +230,8 @@ export function SettingsPanel({
           </div>
         </div>
 
-        {/* Trigger mode */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-en-ink-2">展开方式</span>
+          <span className="text-xs font-medium text-en-text-secondary">展开方式</span>
           <div className="inline-flex rounded-xl border border-en-border bg-en-bg p-0.5">
             {[
               { value: false, label: '点击展开' },
@@ -266,10 +248,11 @@ export function SettingsPanel({
                     await onReload();
                   }}
                   className="en-press rounded-lg px-2.5 py-1 text-[11px] font-bold"
-                  style={{
-                    backgroundColor: active ? 'var(--en-sky-soft)' : 'transparent',
-                    color: active ? 'var(--en-sky)' : 'var(--en-muted)',
-                  }}
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--en-scene-soft)', color: 'var(--en-scene-text)' }
+                      : { backgroundColor: 'transparent', color: 'var(--en-muted)' }
+                  }
                 >
                   {opt.label}
                 </button>
@@ -278,75 +261,13 @@ export function SettingsPanel({
           </div>
         </div>
 
-        {/* Colorful Theme Preset Swatch Picker */}
-        <div className="space-y-1.5">
-          <span className="text-xs font-medium text-en-ink-2">色彩主题</span>
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                {
-                  key: 'paper' as ThemePreset,
-                  label: '彩纸手账',
-                  desc: '暖米纸面 · 珊瑚活力',
-                  dots: [
-                    'var(--en-tag-coral-vivid)',
-                    'var(--en-amber-vivid)',
-                    'var(--en-emerald-vivid)',
-                    'var(--en-violet-vivid)',
-                  ],
-                },
-                {
-                  key: 'celadon' as ThemePreset,
-                  label: '青釉彩瓷',
-                  desc: '清透冰青 · 翡翠点缀',
-                  dots: [
-                    'var(--en-celadon-accent-light)',
-                    'var(--en-sky-vivid)',
-                    'var(--en-amber-vivid)',
-                    'var(--en-rose-vivid)',
-                  ],
-                },
-              ]
-            ).map((preset) => {
-              const active = preferences.themePreset === preset.key;
-              return (
-                <button
-                  key={preset.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => void handlePresetChange(preset.key)}
-                  className="en-press flex flex-col items-start gap-1.5 rounded-xl border p-2.5 text-left"
-                  style={{
-                    backgroundColor: active ? 'var(--en-primary-soft)' : 'var(--en-bg)',
-                    borderColor: active ? 'var(--en-primary-vivid)' : 'var(--en-border)',
-                  }}
-                >
-                  <div className="flex items-center gap-1" aria-hidden="true">
-                    {preset.dots.map((color, i) => (
-                      <span
-                        key={i}
-                        className="h-3 w-3 rounded-full border border-en-surface"
-                        style={{ backgroundColor: color, forcedColorAdjust: 'none' }}
-                      />
-                    ))}
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-en-ink">{preset.label}</div>
-                    <div className="text-[10px] text-en-muted">{preset.desc}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Color mode */}
+        {/* Single curated theme: Light / Dark / System mode only */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-en-ink-2">深浅模式</span>
+          <span className="text-xs font-medium text-en-text-secondary">外观模式</span>
           <div className="inline-flex rounded-xl border border-en-border bg-en-bg p-0.5">
             {(
               [
-                { key: 'system' as ThemeMode, label: '系统', icon: Monitor },
+                { key: 'system' as ThemeMode, label: '跟随系统', icon: Monitor },
                 { key: 'light' as ThemeMode, label: '浅色', icon: Sun },
                 { key: 'dark' as ThemeMode, label: '深色', icon: Moon },
               ]
@@ -360,10 +281,11 @@ export function SettingsPanel({
                   aria-pressed={active}
                   onClick={() => void handleModeChange(m.key)}
                   className="en-press inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold"
-                  style={{
-                    backgroundColor: active ? 'var(--en-violet-soft)' : 'transparent',
-                    color: active ? 'var(--en-violet)' : 'var(--en-muted)',
-                  }}
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--en-scene-soft)', color: 'var(--en-scene-text)' }
+                      : { backgroundColor: 'transparent', color: 'var(--en-muted)' }
+                  }
                 >
                   <Icon size={11} aria-hidden="true" />
                   {m.label}
@@ -373,13 +295,12 @@ export function SettingsPanel({
           </div>
         </div>
 
-        {/* Global shortcut readout */}
         <div className="flex items-center justify-between rounded-xl border border-en-border bg-en-bg px-2.5 py-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-en-ink-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-en-text-secondary">
             <Keyboard size={13} aria-hidden="true" />
             全局唤出快捷键
           </span>
-          <kbd className="rounded-lg border border-en-border-strong bg-en-surface px-2 py-0.5 font-mono text-[11px] font-bold text-en-ink">
+          <kbd className="rounded-lg border border-en-border-strong bg-en-surface px-2 py-0.5 font-mono text-[11px] font-bold text-en-text">
             {deviceState.globalShortcut}
           </kbd>
         </div>
@@ -388,14 +309,7 @@ export function SettingsPanel({
       {/* Section 2: 同步与备份 */}
       <section className="space-y-3 rounded-2xl border border-en-border bg-en-surface p-3 shadow-card">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span
-              className="h-4 w-1.5 rounded-full"
-              style={{ backgroundColor: 'var(--en-sky-vivid)' }}
-              aria-hidden="true"
-            />
-            <h3 className="text-xs font-bold text-en-ink">2. 同步与备份</h3>
-          </div>
+          <h3 className="text-xs font-bold text-en-text">2. 同步与备份</h3>
           <span
             className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold"
             style={{
@@ -404,11 +318,7 @@ export function SettingsPanel({
               borderColor: statusTone.border,
             }}
           >
-            <StatusIcon
-              size={11}
-              className={syncStatus.state === 'syncing' ? 'animate-spin' : ''}
-              aria-hidden="true"
-            />
+            <StatusIcon size={11} className={syncStatus.state === 'syncing' ? 'animate-spin' : ''} aria-hidden="true" />
             {statusTone.label}
           </span>
         </div>
@@ -424,11 +334,19 @@ export function SettingsPanel({
                 aria-pressed={active}
                 onClick={() => setBackend(opt.key)}
                 className="en-press flex flex-col items-center gap-1 rounded-xl border p-2 text-center"
-                style={{
-                  backgroundColor: active ? 'var(--en-sky-soft)' : 'var(--en-bg)',
-                  borderColor: active ? 'var(--en-sky-vivid)' : 'var(--en-border)',
-                  color: active ? 'var(--en-sky)' : 'var(--en-ink-2)',
-                }}
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--en-scene-soft)',
+                        borderColor: 'var(--en-scene-border)',
+                        color: 'var(--en-scene-text)',
+                      }
+                    : {
+                        backgroundColor: 'var(--en-bg)',
+                        borderColor: 'var(--en-border)',
+                        color: 'var(--en-text-secondary)',
+                      }
+                }
               >
                 <Icon size={14} aria-hidden="true" />
                 <span className="text-[11px] font-bold">{opt.label}</span>
@@ -440,7 +358,7 @@ export function SettingsPanel({
 
         {backend === 'folder' ? (
           <div className="space-y-1">
-            <label htmlFor="sync-folder-path" className="text-[11px] font-semibold text-en-ink-2">
+            <label htmlFor="sync-folder-path" className="text-[11px] font-semibold text-en-text-secondary">
               同步目录路径
             </label>
             <input
@@ -449,7 +367,7 @@ export function SettingsPanel({
               value={folderPath}
               onChange={(e) => setFolderPath(e.target.value)}
               placeholder="例如：~/Library/Mobile Documents/EdgeNote"
-              className="w-full rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs text-en-ink placeholder:text-en-muted focus:border-en-sky-vivid focus:outline-none"
+              className="w-full rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs text-en-text placeholder:text-en-muted focus:border-[color:var(--en-scene-vivid)] focus:outline-none"
             />
           </div>
         ) : null}
@@ -457,7 +375,7 @@ export function SettingsPanel({
         {backend === 'webdav' ? (
           <div className="space-y-2">
             <div>
-              <label htmlFor="sync-webdav-url" className="text-[11px] font-semibold text-en-ink-2">
+              <label htmlFor="sync-webdav-url" className="text-[11px] font-semibold text-en-text-secondary">
                 WebDAV 地址
               </label>
               <input
@@ -466,12 +384,12 @@ export function SettingsPanel({
                 value={webdavUrl}
                 onChange={(e) => setWebdavUrl(e.target.value)}
                 placeholder="https://dav.jianguoyun.com/dav/EdgeNote/"
-                className="mt-0.5 w-full rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs text-en-ink placeholder:text-en-muted focus:border-en-sky-vivid focus:outline-none"
+                className="mt-0.5 w-full rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs text-en-text placeholder:text-en-muted focus:border-[color:var(--en-scene-vivid)] focus:outline-none"
               />
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               <div>
-                <label htmlFor="sync-webdav-user" className="text-[11px] font-semibold text-en-ink-2">
+                <label htmlFor="sync-webdav-user" className="text-[11px] font-semibold text-en-text-secondary">
                   账号
                 </label>
                 <input
@@ -480,11 +398,11 @@ export function SettingsPanel({
                   autoComplete="username"
                   value={webdavUser}
                   onChange={(e) => setWebdavUser(e.target.value)}
-                  className="mt-0.5 w-full rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs text-en-ink focus:border-en-sky-vivid focus:outline-none"
+                  className="mt-0.5 w-full rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs text-en-text focus:border-[color:var(--en-scene-vivid)] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="sync-webdav-pass" className="text-[11px] font-semibold text-en-ink-2">
+                <label htmlFor="sync-webdav-pass" className="text-[11px] font-semibold text-en-text-secondary">
                   应用密码
                 </label>
                 <input
@@ -494,7 +412,7 @@ export function SettingsPanel({
                   value={webdavPassword}
                   onChange={(e) => setWebdavPassword(e.target.value)}
                   placeholder="留空保持不变"
-                  className="mt-0.5 w-full rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs text-en-ink placeholder:text-en-muted focus:border-en-sky-vivid focus:outline-none"
+                  className="mt-0.5 w-full rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs text-en-text placeholder:text-en-muted focus:border-[color:var(--en-scene-vivid)] focus:outline-none"
                 />
               </div>
             </div>
@@ -506,7 +424,7 @@ export function SettingsPanel({
             type="button"
             disabled={syncBusy}
             onClick={() => void handleSaveSync()}
-            className="en-press flex-1 rounded-xl border border-en-border bg-en-bg px-3 py-1.5 text-xs font-bold text-en-ink hover:bg-en-surface-2 disabled:opacity-50"
+            className="en-press flex-1 rounded-xl border border-en-border bg-en-bg px-3 py-1.5 text-xs font-bold text-en-text hover:bg-en-surface-subtle disabled:opacity-50"
           >
             保存配置
           </button>
@@ -514,12 +432,7 @@ export function SettingsPanel({
             type="button"
             disabled={syncBusy}
             onClick={() => void handleSyncNow()}
-            className="en-press inline-flex flex-1 items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold disabled:opacity-50"
-            style={{
-              backgroundColor: 'var(--en-sky-soft)',
-              color: 'var(--en-sky)',
-              borderColor: 'var(--en-sky-border)',
-            }}
+            className="en-press en-btn-primary inline-flex flex-1 items-center justify-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50"
           >
             <RefreshCw size={12} className={syncBusy ? 'animate-spin' : ''} aria-hidden="true" />
             立即同步
@@ -534,7 +447,7 @@ export function SettingsPanel({
           <button
             type="button"
             onClick={() => void handleExportArchive()}
-            className="en-press inline-flex items-center justify-center gap-1.5 rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs font-semibold text-en-ink hover:bg-en-surface-2"
+            className="en-press inline-flex items-center justify-center gap-1.5 rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs font-semibold text-en-text hover:bg-en-surface-subtle"
           >
             <Download size={13} aria-hidden="true" />
             导出 .zip 备份
@@ -542,7 +455,7 @@ export function SettingsPanel({
           <button
             type="button"
             onClick={() => void handleImportArchive()}
-            className="en-press inline-flex items-center justify-center gap-1.5 rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs font-semibold text-en-ink hover:bg-en-surface-2"
+            className="en-press inline-flex items-center justify-center gap-1.5 rounded-xl border border-en-border bg-en-bg px-2.5 py-1.5 text-xs font-semibold text-en-text hover:bg-en-surface-subtle"
           >
             <ArchiveRestore size={13} aria-hidden="true" />
             导入恢复
@@ -552,19 +465,11 @@ export function SettingsPanel({
 
       {/* Section 3: 提醒与偏好 */}
       <section className="space-y-3 rounded-2xl border border-en-border bg-en-surface p-3 shadow-card">
-        <div className="flex items-center gap-2">
-          <span
-            className="h-4 w-1.5 rounded-full"
-            style={{ backgroundColor: 'var(--en-emerald-vivid)' }}
-            aria-hidden="true"
-          />
-          <h3 className="text-xs font-bold text-en-ink">3. 提醒与偏好</h3>
-        </div>
+        <h3 className="text-xs font-bold text-en-text">3. 提醒与偏好</h3>
 
-        {/* Autostart switch */}
         <div className="flex items-center justify-between gap-2">
           <div>
-            <div className="text-xs font-semibold text-en-ink">开机自动驻留耳签</div>
+            <div className="text-xs font-semibold text-en-text">开机自动驻留耳签</div>
             <div className="text-[10.5px] text-en-muted">重启后自动贴在屏幕边缘</div>
           </div>
           <button
@@ -580,26 +485,27 @@ export function SettingsPanel({
               await onReload();
             }}
             className="en-press inline-flex min-w-[56px] items-center justify-center rounded-full border px-2.5 py-1 text-[11px] font-bold"
-            style={{
-              backgroundColor: deviceState.autostartEnabled
-                ? 'var(--en-emerald-soft)'
-                : 'var(--en-bg)',
-              color: deviceState.autostartEnabled
-                ? 'var(--en-emerald)'
-                : 'var(--en-muted)',
-              borderColor: deviceState.autostartEnabled
-                ? 'var(--en-emerald-border)'
-                : 'var(--en-border-strong)',
-            }}
+            style={
+              deviceState.autostartEnabled
+                ? {
+                    backgroundColor: 'var(--en-scene-soft)',
+                    color: 'var(--en-scene-text)',
+                    borderColor: 'var(--en-scene-border)',
+                  }
+                : {
+                    backgroundColor: 'var(--en-bg)',
+                    color: 'var(--en-muted)',
+                    borderColor: 'var(--en-border-strong)',
+                  }
+            }
           >
             {deviceState.autostartEnabled ? '已开启' : '已关闭'}
           </button>
         </div>
 
-        {/* Sound switch */}
         <div className="flex items-center justify-between gap-2">
           <div>
-            <div className="text-xs font-semibold text-en-ink">轻盈完成提示音</div>
+            <div className="text-xs font-semibold text-en-text">轻盈完成提示音</div>
             <div className="text-[10.5px] text-en-muted">勾选任务与提醒时轻响一声</div>
           </div>
           <button
@@ -612,23 +518,26 @@ export function SettingsPanel({
               await onReload();
             }}
             className="en-press inline-flex min-w-[56px] items-center justify-center rounded-full border px-2.5 py-1 text-[11px] font-bold"
-            style={{
-              backgroundColor: preferences.soundEnabled
-                ? 'var(--en-amber-soft)'
-                : 'var(--en-bg)',
-              color: preferences.soundEnabled ? 'var(--en-amber)' : 'var(--en-muted)',
-              borderColor: preferences.soundEnabled
-                ? 'var(--en-amber-border)'
-                : 'var(--en-border-strong)',
-            }}
+            style={
+              preferences.soundEnabled
+                ? {
+                    backgroundColor: 'var(--en-scene-soft)',
+                    color: 'var(--en-scene-text)',
+                    borderColor: 'var(--en-scene-border)',
+                  }
+                : {
+                    backgroundColor: 'var(--en-bg)',
+                    color: 'var(--en-muted)',
+                    borderColor: 'var(--en-border-strong)',
+                  }
+            }
           >
             {preferences.soundEnabled ? '已开启' : '已关闭'}
           </button>
         </div>
 
-        {/* Rollover hour */}
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="pref-rollover-hour" className="text-xs font-semibold text-en-ink">
+          <label htmlFor="pref-rollover-hour" className="text-xs font-semibold text-en-text">
             逻辑换日时间
           </label>
           <select
@@ -638,7 +547,7 @@ export function SettingsPanel({
               await updatePreferences({ rolloverHour: Number(e.target.value) });
               await onReload();
             }}
-            className="rounded-xl border border-en-border bg-en-bg px-2.5 py-1 text-xs font-semibold text-en-ink focus:border-en-primary-vivid focus:outline-none"
+            className="rounded-xl border border-en-border bg-en-bg px-2.5 py-1 text-xs font-semibold text-en-text focus:border-[color:var(--en-scene-vivid)] focus:outline-none"
           >
             {[0, 1, 2, 3, 4, 5, 6].map((h) => (
               <option key={h} value={h}>
@@ -648,9 +557,8 @@ export function SettingsPanel({
           </select>
         </div>
 
-        {/* Default report format */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-en-ink">默认日报格式</span>
+          <span className="text-xs font-semibold text-en-text">默认日报格式</span>
           <div className="inline-flex rounded-xl border border-en-border bg-en-bg p-0.5">
             {(['markdown', 'plain'] as ReportFormat[]).map((fmt) => {
               const active = preferences.reportFormat === fmt;
@@ -664,10 +572,11 @@ export function SettingsPanel({
                     await onReload();
                   }}
                   className="en-press rounded-lg px-2.5 py-1 text-[11px] font-bold"
-                  style={{
-                    backgroundColor: active ? 'var(--en-violet-soft)' : 'transparent',
-                    color: active ? 'var(--en-violet)' : 'var(--en-muted)',
-                  }}
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--en-scene-soft)', color: 'var(--en-scene-text)' }
+                      : { backgroundColor: 'transparent', color: 'var(--en-muted)' }
+                  }
                 >
                   {fmt === 'markdown' ? 'Markdown' : '纯文本'}
                 </button>

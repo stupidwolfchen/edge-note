@@ -1,12 +1,17 @@
 /* ==========================================================================
-   EdgeNote Design Tokens
-   Presets: data-preset="paper" (彩纸手账, default) | "celadon" (青釉彩瓷)
-   Modes:   data-theme="light" | "dark" (with CSS prefers-color-scheme fallback)
-   All pairs verified >= 4.5:1 text contrast & >= 3.0:1 UI/scrollbar contrast.
+   EdgeNote Modern Vivid Storybook Design Tokens
+   Single curated modern palette across Light / Dark / System modes.
+   Color concentrates on 4 high-impact carriers:
+     1. Scene-synced accents via data-scene="today" | "inbox" | "notes"
+     2. Solid vivid cards (important amber task + 4 modern Post-it note tones)
+     3. Dimensional gradient SVG icons & transparent storybook illustrations
+     4. Completion confetti burst feedback
+   Tags & secondary chrome stay calm neutral monochrome.
+   Both data-preset="paper" and "celadon" resolve to this unified theme for
+   seamless storage/Rust compatibility.
    ========================================================================== */
 
 :root {
-  /* Native UI adaptation: base declaration stays "light dark" per MWG */
   color-scheme: light dark;
 
   /* Typography & Radii */
@@ -14,114 +19,150 @@
     "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --en-font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", ui-monospace,
     SFMono-Regular, monospace;
-  --en-radius-drawer: 18px;
+  --en-radius-drawer: 20px;
   --en-radius-card: 14px;
   --en-radius-chip: 999px;
   --en-radius-control: 10px;
   --en-ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Raw brand pairs for light-dark() accent-color & progressive enhancement */
-  --en-paper-accent-light: #C93B22;
-  --en-paper-accent-dark: #FF856B;
-  --en-celadon-accent-light: #0B756D;
-  --en-celadon-accent-dark: #2DD4BF;
+  /* Raw brand pairs for light-dark() accent-color */
+  --en-accent-light: #2563EB;
+  --en-accent-dark: #60A5FA;
+  --en-celadon-accent-light: #0F766E;
 
-  /* Default Paper Light tokens (also works if JS never runs) */
-  --en-bg: #FFF9F2;
+  /* ---- Light Base: Crisp Modern Pure-White & Cool-Ink Canvas ---- */
+  --en-bg: #F6F8FB;
+  --en-bg-rgb: 246 248 251;
   --en-surface: #FFFFFF;
-  --en-surface-2: #FFF0E4;
-  --en-surface-hover: #FFE5D4;
-  --en-ink: #2B211C;
-  --en-ink-secondary: #56453C;
-  --en-muted: #6E5A4F;
-  --en-border: #DFC9B8;
-  --en-border-strong: #9B7E6C;
-  --en-dot-color: rgba(201, 59, 34, 0.14);
+  --en-surface-rgb: 255 255 255;
+  --en-surface-elevated: #FFFFFF;
+  --en-surface-elevated-rgb: 255 255 255;
+  --en-surface-subtle: #F1F4F9;
+  --en-surface-subtle-rgb: 241 244 249;
+  --en-surface-2: var(--en-surface-subtle);
+  --en-surface-hover: #E7ECF4;
+  --en-surface-hover-rgb: 231 236 244;
 
-  /* Primary: Coral Peach */
-  --en-primary: #C93B22;
-  --en-primary-vivid: #F05E3E;
-  --en-primary-soft: #FFEEE8;
-  --en-primary-border: #F4B3A2;
-  --en-primary-ink: #FFFFFF;
-  --en-primary-text-soft: #B5331C;
+  --en-border: #E2E8F0;
+  --en-border-rgb: 226 232 240;
+  --en-border-strong: #CBD5E1;
+  --en-border-strong-rgb: 203 213 225;
 
-  /* Tag Coral (distinct from primary so Celadon keeps coral tags vibrant) */
-  --en-tag-coral-vivid: #F05E3E;
-  --en-tag-coral-text: #B5331C;
-  --en-tag-coral-soft: #FFEEE8;
-  --en-tag-coral-border: #F4B3A2;
+  --en-text: #111827;
+  --en-text-rgb: 17 24 39;
+  --en-text-secondary: #475569;
+  --en-text-secondary-rgb: 71 85 105;
+  --en-text-muted: #5B687C;
+  --en-text-muted-rgb: 91 104 124;
+  /* Legacy text aliases */
+  --en-ink: var(--en-text);
+  --en-ink-secondary: var(--en-text-secondary);
+  --en-ink-2: var(--en-text-secondary);
+  --en-muted: var(--en-text-muted);
 
-  /* Multi-color Semantic Stationery Accents */
-  --en-amber: #925200;
+  /* ---- Default Scene: Today (Vibrant Sky Blue) ---- */
+  --en-scene: #2563EB;
+  --en-scene-vivid: #3B82F6;
+  --en-scene-hover: #1D4ED8;
+  --en-scene-soft: #EFF6FF;
+  --en-scene-border: #BFDBFE;
+  --en-scene-fg: #FFFFFF;
+  --en-scene-text: #1D4ED8;
+  --en-scene-banner-bg: linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 60%, #FFF7ED 100%);
+
+  /* Primary aliases automatically harmonize with the active scene */
+  --en-primary: var(--en-scene);
+  --en-primary-vivid: var(--en-scene-vivid);
+  --en-primary-soft: var(--en-scene-soft);
+  --en-primary-border: var(--en-scene-border);
+  --en-primary-ink: var(--en-scene-fg);
+  --en-primary-text-soft: var(--en-scene-text);
+
+  /* Neutral Tag Tokens (eliminate rainbow tag soup) */
+  --en-tag-coral-vivid: #64748B;
+  --en-tag-coral-text: var(--en-text-secondary);
+  --en-tag-coral-soft: var(--en-surface-subtle);
+  --en-tag-coral-border: var(--en-border);
+
+  /* ---- Important Task Card (Warm Sunlit Amber) ---- */
+  --en-important-bg: #FFF7DF;
+  --en-important-border: #FDE68A;
+  --en-important-accent: #D97706;
+  --en-important-text: #92400E;
+
+  /* ---- Semantic Feedback Colors (status/icons only) ---- */
+  --en-amber: #92400E;
   --en-amber-vivid: #F59E0B;
-  --en-amber-soft: #FEF3C7;
-  --en-amber-border: #F4CE6A;
+  --en-amber-soft: #FFFBEB;
+  --en-amber-border: #FDE68A;
 
-  --en-emerald: #0F6B4E;
+  --en-emerald: #047857;
   --en-emerald-vivid: #10B981;
-  --en-emerald-soft: #E1F7EE;
-  --en-emerald-border: #8AD9BC;
+  --en-emerald-soft: #ECFDF5;
+  --en-emerald-border: #A7F3D0;
 
-  --en-sky: #1D56A8;
+  --en-sky: #1D4ED8;
   --en-sky-vivid: #3B82F6;
-  --en-sky-soft: #E6F1FF;
-  --en-sky-border: #9CC5FA;
+  --en-sky-soft: #EFF6FF;
+  --en-sky-border: #BFDBFE;
 
-  --en-violet: #5B3BB5;
-  --en-violet-vivid: #8B5CF6;
-  --en-violet-soft: #F0EBFF;
-  --en-violet-border: #C4B2F8;
+  --en-violet: #6D28D9;
+  --en-violet-vivid: #7C3AED;
+  --en-violet-soft: #F5F3FF;
+  --en-violet-border: #DDD6FE;
 
-  --en-rose: #B02350;
-  --en-rose-vivid: #EC4899;
-  --en-rose-soft: #FFE8F0;
-  --en-rose-border: #F4A9C4;
+  --en-rose: #BE123C;
+  --en-rose-vivid: #F43F5E;
+  --en-rose-soft: #FFF1F2;
+  --en-rose-border: #FECDD3;
 
-  /* 4 Vibrant Stationery Sticky Note Tones */
-  --en-note-paper-bg: #FFF4C2;
-  --en-note-paper-border: #E8C75A;
-  --en-note-paper-accent: #EAB308;
-  --en-note-paper-ink: #473500;
-  --en-note-paper-muted: #6E5410;
+  /* ---- 4 Modern Vivid Post-it Note Tones ---- */
+  --en-note-paper-bg: #FFF5BF;
+  --en-note-paper-border: #F2DC78;
+  --en-note-paper-ribbon: #F59E0B;
+  --en-note-paper-accent: #F59E0B;
+  --en-note-paper-ink: #1F2937;
+  --en-note-paper-muted: #4B5563;
 
-  --en-note-sage-bg: #DCF6E9;
-  --en-note-sage-border: #7ECFAA;
+  --en-note-sand-bg: #FFE4DC;
+  --en-note-sand-border: #F6B8A6;
+  --en-note-sand-ribbon: #F97352;
+  --en-note-sand-accent: #F97352;
+  --en-note-sand-ink: #1F2937;
+  --en-note-sand-muted: #4B5563;
+
+  --en-note-sage-bg: #DCFCE7;
+  --en-note-sage-border: #9AE6B4;
+  --en-note-sage-ribbon: #10B981;
   --en-note-sage-accent: #10B981;
-  --en-note-sage-ink: #134232;
-  --en-note-sage-muted: #2B624E;
+  --en-note-sage-ink: #1F2937;
+  --en-note-sage-muted: #4B5563;
 
-  --en-note-sand-bg: #FFE6DC;
-  --en-note-sand-border: #F2A58C;
-  --en-note-sand-accent: #F05E3E;
-  --en-note-sand-ink: #592218;
-  --en-note-sand-muted: #7C3D31;
+  --en-note-mist-bg: #DFF2FE;
+  --en-note-mist-border: #9FD4FB;
+  --en-note-mist-ribbon: #0EA5E9;
+  --en-note-mist-accent: #0EA5E9;
+  --en-note-mist-ink: #1F2937;
+  --en-note-mist-muted: #4B5563;
 
-  --en-note-mist-bg: #E1EEFF;
-  --en-note-mist-border: #92BCF2;
-  --en-note-mist-accent: #3B82F6;
-  --en-note-mist-ink: #17345C;
-  --en-note-mist-muted: #335482;
+  /* ---- Scrollbar (contrast >= 3:1 against track) ---- */
+  --en-scrollbar-thumb: #7B8799;
+  --en-scrollbar-track: #F1F4F9;
 
-  /* Scrollbar (contrast >= 3:1 against track and surface) */
-  --en-scrollbar-thumb: #8E7464;
-  --en-scrollbar-track: #F6EAE0;
+  /* ---- Shadows & Depth (crisp modern cool slate elevation) ---- */
+  --en-shadow-drawer: -12px 16px 42px rgba(15, 23, 42, 0.12),
+    0 2px 10px rgba(15, 23, 42, 0.05);
+  --en-shadow-card: 0 2px 8px rgba(15, 23, 42, 0.04),
+    0 1px 2px rgba(15, 23, 42, 0.03);
+  --en-shadow-sticky: 0 14px 32px rgba(15, 23, 42, 0.14),
+    0 3px 8px rgba(15, 23, 42, 0.07);
+  --en-shadow-ear: 0 6px 20px rgba(37, 99, 235, 0.2),
+    0 1px 4px rgba(15, 23, 42, 0.1);
+  --en-shadow-pop: 0 12px 28px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+  --en-backdrop: rgba(15, 23, 42, 0.32);
 
-  /* Shadows & Elevation */
-  --en-shadow-drawer: -12px 12px 36px rgba(64, 34, 18, 0.16),
-    0 2px 10px rgba(64, 34, 18, 0.08);
-  --en-shadow-card: 0 2px 8px rgba(72, 38, 20, 0.06),
-    0 1px 2px rgba(72, 38, 20, 0.04);
-  --en-shadow-sticky: 0 12px 28px rgba(64, 34, 18, 0.18),
-    0 3px 8px rgba(64, 34, 18, 0.1);
-  --en-shadow-ear: 0 4px 16px rgba(201, 59, 34, 0.24),
-    0 1px 4px rgba(64, 34, 18, 0.14);
-  --en-shadow-pop: 0 10px 26px rgba(64, 34, 18, 0.14),
-    0 2px 6px rgba(64, 34, 18, 0.08);
-  --en-backdrop: rgba(34, 22, 16, 0.36);
-
-  /* Browser form control accent */
-  --en-accent-color: var(--en-paper-accent-light);
+  --en-accent-color: var(--en-accent-light);
   accent-color: var(--en-accent-color);
 }
 
@@ -144,405 +185,384 @@
 
 @supports (color: light-dark(white, black)) {
   :root {
-    --en-accent-color: light-dark(
-      var(--en-paper-accent-light),
-      var(--en-paper-accent-dark)
-    );
-  }
-  :root[data-preset="celadon"] {
-    --en-accent-color: light-dark(
-      var(--en-celadon-accent-light),
-      var(--en-celadon-accent-dark)
-    );
+    --en-accent-color: light-dark(var(--en-accent-light), var(--en-accent-dark));
   }
 }
 
-/* CSS-only dark fallback when JS has not yet set data-theme */
+/* ==========================================================================
+   Dark Base Tokens (both explicit data-theme="dark" and no-JS media fallback)
+   ========================================================================== */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-preset="celadon"]) {
-    --en-bg: #1B1614;
-    --en-surface: #251E1B;
-    --en-surface-2: #312722;
-    --en-surface-hover: #3D312B;
-    --en-ink: #FCF3EB;
-    --en-ink-secondary: #E2D1C6;
-    --en-muted: #C5B1A4;
-    --en-border: #4A3B33;
-    --en-border-strong: #856E61;
-    --en-dot-color: rgba(255, 138, 112, 0.14);
+  :root:not([data-theme="light"]) {
+    --en-bg: #12141A;
+    --en-bg-rgb: 18 20 26;
+    --en-surface: #1A1D26;
+    --en-surface-rgb: 26 29 38;
+    --en-surface-elevated: #212532;
+    --en-surface-elevated-rgb: 33 37 50;
+    --en-surface-subtle: #242937;
+    --en-surface-subtle-rgb: 36 41 55;
+    --en-surface-2: var(--en-surface-subtle);
+    --en-surface-hover: #2C3242;
+    --en-surface-hover-rgb: 44 50 66;
 
-    --en-primary: #FF9078;
-    --en-primary-vivid: #FF856B;
-    --en-primary-soft: #3F231D;
-    --en-primary-border: #7E4134;
-    --en-primary-ink: #26120D;
-    --en-primary-text-soft: #FFA18C;
+    --en-border: #2C3242;
+    --en-border-rgb: 44 50 66;
+    --en-border-strong: #3B4256;
+    --en-border-strong-rgb: 59 66 86;
 
-    --en-tag-coral-vivid: #FF856B;
-    --en-tag-coral-text: #FFA18C;
-    --en-tag-coral-soft: #3F231D;
-    --en-tag-coral-border: #7E4134;
+    --en-text: #F3F5F9;
+    --en-text-rgb: 243 245 249;
+    --en-text-secondary: #CBD5E1;
+    --en-text-secondary-rgb: 203 213 225;
+    --en-text-muted: #94A3B8;
+    --en-text-muted-rgb: 148 163 184;
+
+    --en-scene: #60A5FA;
+    --en-scene-vivid: #60A5FA;
+    --en-scene-hover: #93C5FD;
+    --en-scene-soft: #16233E;
+    --en-scene-border: #2A4370;
+    --en-scene-fg: #0B1528;
+    --en-scene-text: #93C5FD;
+    --en-scene-banner-bg: linear-gradient(135deg, #16233E 0%, #13283B 65%, #231E2A 100%);
+
+    --en-important-bg: #2C2312;
+    --en-important-border: #5A4319;
+    --en-important-accent: #FBBF24;
+    --en-important-text: #FCD34D;
 
     --en-amber: #FCD34D;
     --en-amber-vivid: #FBBF24;
-    --en-amber-soft: #3D2E14;
-    --en-amber-border: #785A1F;
+    --en-amber-soft: #2C2312;
+    --en-amber-border: #5A4319;
 
-    --en-emerald: #5CE1B5;
+    --en-emerald: #6EE7B7;
     --en-emerald-vivid: #34D399;
-    --en-emerald-soft: #133429;
-    --en-emerald-border: #256851;
+    --en-emerald-soft: #112B22;
+    --en-emerald-border: #1F5742;
 
-    --en-sky: #7CC0FF;
+    --en-sky: #93C5FD;
     --en-sky-vivid: #60A5FA;
-    --en-sky-soft: #162C46;
-    --en-sky-border: #2E5687;
+    --en-sky-soft: #16233E;
+    --en-sky-border: #2A4370;
 
     --en-violet: #C4B5FD;
     --en-violet-vivid: #A78BFA;
-    --en-violet-soft: #2B2145;
-    --en-violet-border: #56428A;
+    --en-violet-soft: #23193A;
+    --en-violet-border: #463273;
 
     --en-rose: #FDA4AF;
     --en-rose-vivid: #FB7185;
-    --en-rose-soft: #401E29;
-    --en-rose-border: #7E364D;
+    --en-rose-soft: #331922;
+    --en-rose-border: #682B3E;
 
-    --en-note-paper-bg: #352C12;
-    --en-note-paper-border: #7A6320;
+    --en-note-paper-bg: #2E2812;
+    --en-note-paper-border: #5F5220;
+    --en-note-paper-ribbon: #FBBF24;
     --en-note-paper-accent: #FBBF24;
-    --en-note-paper-ink: #FDF1B8;
-    --en-note-paper-muted: #DEC976;
+    --en-note-paper-ink: #F3F5F9;
+    --en-note-paper-muted: #CBD5E1;
 
-    --en-note-sage-bg: #142E24;
-    --en-note-sage-border: #2D6E55;
+    --en-note-sand-bg: #331D1A;
+    --en-note-sand-border: #6E3930;
+    --en-note-sand-ribbon: #FB8469;
+    --en-note-sand-accent: #FB8469;
+    --en-note-sand-ink: #F3F5F9;
+    --en-note-sand-muted: #CBD5E1;
+
+    --en-note-sage-bg: #132B20;
+    --en-note-sage-border: #255A42;
+    --en-note-sage-ribbon: #34D399;
     --en-note-sage-accent: #34D399;
-    --en-note-sage-ink: #CCF5E1;
-    --en-note-sage-muted: #84D4B0;
+    --en-note-sage-ink: #F3F5F9;
+    --en-note-sage-muted: #CBD5E1;
 
-    --en-note-sand-bg: #3B2019;
-    --en-note-sand-border: #874736;
-    --en-note-sand-accent: #FF856B;
-    --en-note-sand-ink: #FFDCD0;
-    --en-note-sand-muted: #F0A793;
+    --en-note-mist-bg: #132638;
+    --en-note-mist-border: #274F73;
+    --en-note-mist-ribbon: #38BDF8;
+    --en-note-mist-accent: #38BDF8;
+    --en-note-mist-ink: #F3F5F9;
+    --en-note-mist-muted: #CBD5E1;
 
-    --en-note-mist-bg: #18283F;
-    --en-note-mist-border: #375E8F;
-    --en-note-mist-accent: #60A5FA;
-    --en-note-mist-ink: #D4E6FF;
-    --en-note-mist-muted: #93BEF5;
+    --en-scrollbar-thumb: #64748B;
+    --en-scrollbar-track: #1A1D26;
 
-    --en-scrollbar-thumb: #937B6D;
-    --en-scrollbar-track: #2A221E;
-
-    --en-shadow-drawer: -14px 14px 40px rgba(0, 0, 0, 0.48),
-      0 2px 10px rgba(0, 0, 0, 0.32);
+    --en-shadow-drawer: -14px 16px 46px rgba(0, 0, 0, 0.54),
+      0 2px 10px rgba(0, 0, 0, 0.34);
     --en-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28),
-      inset 0 1px 0 rgba(255, 240, 224, 0.04);
-    --en-shadow-sticky: 0 14px 32px rgba(0, 0, 0, 0.5),
-      0 3px 10px rgba(0, 0, 0, 0.3);
-    --en-shadow-ear: 0 4px 18px rgba(255, 133, 107, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --en-shadow-sticky: 0 16px 36px rgba(0, 0, 0, 0.54),
+      0 3px 10px rgba(0, 0, 0, 0.32);
+    --en-shadow-ear: 0 6px 20px rgba(96, 165, 250, 0.22),
       0 2px 6px rgba(0, 0, 0, 0.45);
-    --en-shadow-pop: 0 12px 30px rgba(0, 0, 0, 0.48);
-    --en-backdrop: rgba(10, 6, 4, 0.58);
-    --en-accent-color: var(--en-paper-accent-dark);
+    --en-shadow-pop: 0 14px 32px rgba(0, 0, 0, 0.5);
+    --en-backdrop: rgba(4, 6, 12, 0.62);
+    --en-accent-color: var(--en-accent-dark);
   }
 }
 
-/* ==========================================================================
-   Preset 1: Paper (彩纸手账) — Dark
-   ========================================================================== */
-:root[data-preset="paper"][data-theme="dark"] {
-  --en-bg: #1B1614;
-  --en-surface: #251E1B;
-  --en-surface-2: #312722;
-  --en-surface-hover: #3D312B;
-  --en-ink: #FCF3EB;
-  --en-ink-secondary: #E2D1C6;
-  --en-muted: #C5B1A4;
-  --en-border: #4A3B33;
-  --en-border-strong: #856E61;
-  --en-dot-color: rgba(255, 138, 112, 0.14);
+:root[data-theme="dark"] {
+  --en-bg: #12141A;
+  --en-bg-rgb: 18 20 26;
+  --en-surface: #1A1D26;
+  --en-surface-rgb: 26 29 38;
+  --en-surface-elevated: #212532;
+  --en-surface-elevated-rgb: 33 37 50;
+  --en-surface-subtle: #242937;
+  --en-surface-subtle-rgb: 36 41 55;
+  --en-surface-2: var(--en-surface-subtle);
+  --en-surface-hover: #2C3242;
+  --en-surface-hover-rgb: 44 50 66;
 
-  --en-primary: #FF9078;
-  --en-primary-vivid: #FF856B;
-  --en-primary-soft: #3F231D;
-  --en-primary-border: #7E4134;
-  --en-primary-ink: #26120D;
-  --en-primary-text-soft: #FFA18C;
+  --en-border: #2C3242;
+  --en-border-rgb: 44 50 66;
+  --en-border-strong: #3B4256;
+  --en-border-strong-rgb: 59 66 86;
 
-  --en-tag-coral-vivid: #FF856B;
-  --en-tag-coral-text: #FFA18C;
-  --en-tag-coral-soft: #3F231D;
-  --en-tag-coral-border: #7E4134;
+  --en-text: #F3F5F9;
+  --en-text-rgb: 243 245 249;
+  --en-text-secondary: #CBD5E1;
+  --en-text-secondary-rgb: 203 213 225;
+  --en-text-muted: #94A3B8;
+  --en-text-muted-rgb: 148 163 184;
 
-  --en-amber: #FCD34D;
-  --en-amber-vivid: #FBBF24;
-  --en-amber-soft: #3D2E14;
-  --en-amber-border: #785A1F;
+  --en-scene: #60A5FA;
+  --en-scene-vivid: #60A5FA;
+  --en-scene-hover: #93C5FD;
+  --en-scene-soft: #16233E;
+  --en-scene-border: #2A4370;
+  --en-scene-fg: #0B1528;
+  --en-scene-text: #93C5FD;
+  --en-scene-banner-bg: linear-gradient(135deg, #16233E 0%, #13283B 65%, #231E2A 100%);
 
-  --en-emerald: #5CE1B5;
-  --en-emerald-vivid: #34D399;
-  --en-emerald-soft: #133429;
-  --en-emerald-border: #256851;
-
-  --en-sky: #7CC0FF;
-  --en-sky-vivid: #60A5FA;
-  --en-sky-soft: #162C46;
-  --en-sky-border: #2E5687;
-
-  --en-violet: #C4B5FD;
-  --en-violet-vivid: #A78BFA;
-  --en-violet-soft: #2B2145;
-  --en-violet-border: #56428A;
-
-  --en-rose: #FDA4AF;
-  --en-rose-vivid: #FB7185;
-  --en-rose-soft: #401E29;
-  --en-rose-border: #7E364D;
-
-  --en-note-paper-bg: #352C12;
-  --en-note-paper-border: #7A6320;
-  --en-note-paper-accent: #FBBF24;
-  --en-note-paper-ink: #FDF1B8;
-  --en-note-paper-muted: #DEC976;
-
-  --en-note-sage-bg: #142E24;
-  --en-note-sage-border: #2D6E55;
-  --en-note-sage-accent: #34D399;
-  --en-note-sage-ink: #CCF5E1;
-  --en-note-sage-muted: #84D4B0;
-
-  --en-note-sand-bg: #3B2019;
-  --en-note-sand-border: #874736;
-  --en-note-sand-accent: #FF856B;
-  --en-note-sand-ink: #FFDCD0;
-  --en-note-sand-muted: #F0A793;
-
-  --en-note-mist-bg: #18283F;
-  --en-note-mist-border: #375E8F;
-  --en-note-mist-accent: #60A5FA;
-  --en-note-mist-ink: #D4E6FF;
-  --en-note-mist-muted: #93BEF5;
-
-  --en-scrollbar-thumb: #937B6D;
-  --en-scrollbar-track: #2A221E;
-
-  --en-shadow-drawer: -14px 14px 40px rgba(0, 0, 0, 0.48),
-    0 2px 10px rgba(0, 0, 0, 0.32);
-  --en-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 240, 224, 0.04);
-  --en-shadow-sticky: 0 14px 32px rgba(0, 0, 0, 0.5),
-    0 3px 10px rgba(0, 0, 0, 0.3);
-  --en-shadow-ear: 0 4px 18px rgba(255, 133, 107, 0.28),
-    0 2px 6px rgba(0, 0, 0, 0.45);
-  --en-shadow-pop: 0 12px 30px rgba(0, 0, 0, 0.48);
-  --en-backdrop: rgba(10, 6, 4, 0.58);
-  --en-accent-color: var(--en-paper-accent-dark);
-}
-
-/* ==========================================================================
-   Preset 2: Celadon (青釉彩瓷) — Light
-   ========================================================================== */
-:root[data-preset="celadon"] {
-  --en-bg: #F1FAF8;
-  --en-surface: #FFFFFF;
-  --en-surface-2: #E2F4F0;
-  --en-surface-hover: #D2EDE7;
-  --en-ink: #132826;
-  --en-ink-secondary: #34524F;
-  --en-muted: #4B6865;
-  --en-border: #BBDAD4;
-  --en-border-strong: #6E918D;
-  --en-dot-color: rgba(13, 148, 136, 0.14);
-
-  /* Primary: Teal Jade */
-  --en-primary: #0B756D;
-  --en-primary-vivid: #0D9488;
-  --en-primary-soft: #DDF5F1;
-  --en-primary-border: #7AD1C5;
-  --en-primary-ink: #FFFFFF;
-  --en-primary-text-soft: #0A6962;
-
-  /* Keep coral tag vibrant across presets */
-  --en-tag-coral-vivid: #F05E3E;
-  --en-tag-coral-text: #B5331C;
-  --en-tag-coral-soft: #FFEEE8;
-  --en-tag-coral-border: #F4B3A2;
-
-  --en-amber: #8A5100;
-  --en-amber-vivid: #F59E0B;
-  --en-amber-soft: #FEF4CE;
-  --en-amber-border: #EECA6B;
-
-  --en-emerald: #0C6B4B;
-  --en-emerald-vivid: #10B981;
-  --en-emerald-soft: #DCF7EB;
-  --en-emerald-border: #7CD8B5;
-
-  --en-sky: #17549E;
-  --en-sky-vivid: #0EA5E9;
-  --en-sky-soft: #E0F4FF;
-  --en-sky-border: #86CEF2;
-
-  --en-violet: #583AA8;
-  --en-violet-vivid: #8B5CF6;
-  --en-violet-soft: #F0EAFF;
-  --en-violet-border: #C1AEF5;
-
-  --en-rose: #AB2150;
-  --en-rose-vivid: #F43F5E;
-  --en-rose-soft: #FFE6ED;
-  --en-rose-border: #F2A3B8;
-
-  /* Celadon studio note tones */
-  --en-note-paper-bg: #FCF6CC;
-  --en-note-paper-border: #DEC966;
-  --en-note-paper-accent: #D9A700;
-  --en-note-paper-ink: #403404;
-  --en-note-paper-muted: #665514;
-
-  --en-note-sage-bg: #D5F3EB;
-  --en-note-sage-border: #69C5B3;
-  --en-note-sage-accent: #0D9488;
-  --en-note-sage-ink: #0E3D37;
-  --en-note-sage-muted: #246159;
-
-  --en-note-sand-bg: #FFE9DF;
-  --en-note-sand-border: #EDA88F;
-  --en-note-sand-accent: #EA6142;
-  --en-note-sand-ink: #572419;
-  --en-note-sand-muted: #783D30;
-
-  --en-note-mist-bg: #E0F0FF;
-  --en-note-mist-border: #88BBEF;
-  --en-note-mist-accent: #2E82DC;
-  --en-note-mist-ink: #143254;
-  --en-note-mist-muted: #2F537B;
-
-  --en-scrollbar-thumb: #6E918D;
-  --en-scrollbar-track: #E4F2EF;
-
-  --en-shadow-drawer: -12px 12px 36px rgba(13, 60, 56, 0.16),
-    0 2px 10px rgba(13, 60, 56, 0.08);
-  --en-shadow-card: 0 2px 8px rgba(13, 60, 56, 0.06),
-    0 1px 2px rgba(13, 60, 56, 0.04);
-  --en-shadow-sticky: 0 12px 28px rgba(13, 60, 56, 0.18),
-    0 3px 8px rgba(13, 60, 56, 0.09);
-  --en-shadow-ear: 0 4px 16px rgba(13, 148, 136, 0.28),
-    0 1px 4px rgba(13, 60, 56, 0.14);
-  --en-shadow-pop: 0 10px 26px rgba(13, 60, 56, 0.14);
-  --en-backdrop: rgba(12, 32, 30, 0.36);
-  --en-accent-color: var(--en-celadon-accent-light);
-}
-
-/* ==========================================================================
-   Preset 2: Celadon (青釉彩瓷) — Dark
-   ========================================================================== */
-:root[data-preset="celadon"][data-theme="dark"] {
-  --en-bg: #101E1D;
-  --en-surface: #172A28;
-  --en-surface-2: #1F3735;
-  --en-surface-hover: #284542;
-  --en-ink: #EBF7F5;
-  --en-ink-secondary: #C5DEDB;
-  --en-muted: #9FC0BC;
-  --en-border: #2F4F4C;
-  --en-border-strong: #618984;
-  --en-dot-color: rgba(45, 212, 191, 0.13);
-
-  --en-primary: #5EEAD4;
-  --en-primary-vivid: #2DD4BF;
-  --en-primary-soft: #123431;
-  --en-primary-border: #266E67;
-  --en-primary-ink: #072522;
-  --en-primary-text-soft: #5EEAD4;
-
-  --en-tag-coral-vivid: #FF856B;
-  --en-tag-coral-text: #FFA18C;
-  --en-tag-coral-soft: #3F231D;
-  --en-tag-coral-border: #7E4134;
+  --en-important-bg: #2C2312;
+  --en-important-border: #5A4319;
+  --en-important-accent: #FBBF24;
+  --en-important-text: #FCD34D;
 
   --en-amber: #FCD34D;
   --en-amber-vivid: #FBBF24;
-  --en-amber-soft: #3A2C12;
-  --en-amber-border: #73571D;
+  --en-amber-soft: #2C2312;
+  --en-amber-border: #5A4319;
 
   --en-emerald: #6EE7B7;
   --en-emerald-vivid: #34D399;
-  --en-emerald-soft: #113227;
-  --en-emerald-border: #246A52;
+  --en-emerald-soft: #112B22;
+  --en-emerald-border: #1F5742;
 
-  --en-sky: #7DD3FC;
-  --en-sky-vivid: #38BDF8;
-  --en-sky-soft: #123047;
-  --en-sky-border: #245B84;
+  --en-sky: #93C5FD;
+  --en-sky-vivid: #60A5FA;
+  --en-sky-soft: #16233E;
+  --en-sky-border: #2A4370;
 
   --en-violet: #C4B5FD;
   --en-violet-vivid: #A78BFA;
-  --en-violet-soft: #261E42;
-  --en-violet-border: #514086;
+  --en-violet-soft: #23193A;
+  --en-violet-border: #463273;
 
   --en-rose: #FDA4AF;
   --en-rose-vivid: #FB7185;
-  --en-rose-soft: #3D1C28;
-  --en-rose-border: #78334C;
+  --en-rose-soft: #331922;
+  --en-rose-border: #682B3E;
 
-  --en-note-paper-bg: #332E14;
-  --en-note-paper-border: #756826;
-  --en-note-paper-accent: #FACC15;
-  --en-note-paper-ink: #FCF2BD;
-  --en-note-paper-muted: #DDD084;
+  --en-note-paper-bg: #2E2812;
+  --en-note-paper-border: #5F5220;
+  --en-note-paper-ribbon: #FBBF24;
+  --en-note-paper-accent: #FBBF24;
+  --en-note-paper-ink: #F3F5F9;
+  --en-note-paper-muted: #CBD5E1;
 
-  --en-note-sage-bg: #13332D;
-  --en-note-sage-border: #2A7063;
-  --en-note-sage-accent: #2DD4BF;
-  --en-note-sage-ink: #CCF7EF;
-  --en-note-sage-muted: #82DBD0;
+  --en-note-sand-bg: #331D1A;
+  --en-note-sand-border: #6E3930;
+  --en-note-sand-ribbon: #FB8469;
+  --en-note-sand-accent: #FB8469;
+  --en-note-sand-ink: #F3F5F9;
+  --en-note-sand-muted: #CBD5E1;
 
-  --en-note-sand-bg: #3B211A;
-  --en-note-sand-border: #874A38;
-  --en-note-sand-accent: #FF856B;
-  --en-note-sand-ink: #FFDCD1;
-  --en-note-sand-muted: #ECA794;
+  --en-note-sage-bg: #132B20;
+  --en-note-sage-border: #255A42;
+  --en-note-sage-ribbon: #34D399;
+  --en-note-sage-accent: #34D399;
+  --en-note-sage-ink: #F3F5F9;
+  --en-note-sage-muted: #CBD5E1;
 
-  --en-note-mist-bg: #142B40;
-  --en-note-mist-border: #2F5D86;
+  --en-note-mist-bg: #132638;
+  --en-note-mist-border: #274F73;
+  --en-note-mist-ribbon: #38BDF8;
   --en-note-mist-accent: #38BDF8;
-  --en-note-mist-ink: #D4EEFF;
-  --en-note-mist-muted: #8DCDF5;
+  --en-note-mist-ink: #F3F5F9;
+  --en-note-mist-muted: #CBD5E1;
 
-  --en-scrollbar-thumb: #6F9994;
-  --en-scrollbar-track: #1B2E2C;
+  --en-scrollbar-thumb: #64748B;
+  --en-scrollbar-track: #1A1D26;
 
-  --en-shadow-drawer: -14px 14px 40px rgba(0, 0, 0, 0.5),
+  --en-shadow-drawer: -14px 16px 46px rgba(0, 0, 0, 0.54),
     0 2px 10px rgba(0, 0, 0, 0.34);
-  --en-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(210, 248, 242, 0.04);
-  --en-shadow-sticky: 0 14px 32px rgba(0, 0, 0, 0.52),
-    0 3px 10px rgba(0, 0, 0, 0.3);
-  --en-shadow-ear: 0 4px 18px rgba(45, 212, 191, 0.28),
+  --en-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --en-shadow-sticky: 0 16px 36px rgba(0, 0, 0, 0.54),
+    0 3px 10px rgba(0, 0, 0, 0.32);
+  --en-shadow-ear: 0 6px 20px rgba(96, 165, 250, 0.22),
     0 2px 6px rgba(0, 0, 0, 0.45);
-  --en-shadow-pop: 0 12px 30px rgba(0, 0, 0, 0.5);
-  --en-backdrop: rgba(4, 14, 13, 0.6);
-  --en-accent-color: var(--en-celadon-accent-dark);
+  --en-shadow-pop: 0 14px 32px rgba(0, 0, 0, 0.5);
+  --en-backdrop: rgba(4, 6, 12, 0.62);
+  --en-accent-color: var(--en-accent-dark);
 }
 
-/* Forced Colors Mode safety note:
-   Avoid forced-color-adjust: none except where color itself is essential data
-   (e.g., color-swatch pickers), and always keep explicit border/outline fallbacks
-   because box-shadow and gradient backgrounds are stripped in High Contrast mode. */
+/* ==========================================================================
+   Scene-Synced Accent Carriers (data-scene="today" | "inbox" | "notes")
+   Scoped to any element carrying data-scene so Drawer, Banner, and Ear sync
+   seamlessly in both light and dark modes.
+   ========================================================================== */
+[data-scene="today"] {
+  --en-scene: #2563EB;
+  --en-scene-vivid: #3B82F6;
+  --en-scene-hover: #1D4ED8;
+  --en-scene-soft: #EFF6FF;
+  --en-scene-border: #BFDBFE;
+  --en-scene-fg: #FFFFFF;
+  --en-scene-text: #1D4ED8;
+  --en-scene-banner-bg: linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 60%, #FFF7ED 100%);
+  --en-primary: var(--en-scene);
+  --en-primary-vivid: var(--en-scene-vivid);
+  --en-primary-soft: var(--en-scene-soft);
+  --en-primary-border: var(--en-scene-border);
+  --en-primary-ink: var(--en-scene-fg);
+  --en-primary-text-soft: var(--en-scene-text);
+}
+
+[data-scene="inbox"] {
+  --en-scene: #0F766E;
+  --en-scene-vivid: #0D9488;
+  --en-scene-hover: #115E59;
+  --en-scene-soft: #ECFDF5;
+  --en-scene-border: #99F6E4;
+  --en-scene-fg: #FFFFFF;
+  --en-scene-text: #0F766E;
+  --en-scene-banner-bg: linear-gradient(135deg, #ECFDF5 0%, #E0F2FE 100%);
+  --en-primary: var(--en-scene);
+  --en-primary-vivid: var(--en-scene-vivid);
+  --en-primary-soft: var(--en-scene-soft);
+  --en-primary-border: var(--en-scene-border);
+  --en-primary-ink: var(--en-scene-fg);
+  --en-primary-text-soft: var(--en-scene-text);
+}
+
+[data-scene="notes"] {
+  --en-scene: #7C3AED;
+  --en-scene-vivid: #8B5CF6;
+  --en-scene-hover: #6D28D9;
+  --en-scene-soft: #F5F3FF;
+  --en-scene-border: #DDD6FE;
+  --en-scene-fg: #FFFFFF;
+  --en-scene-text: #6D28D9;
+  --en-scene-banner-bg: linear-gradient(135deg, #F5F3FF 0%, #FCE7F3 100%);
+  --en-primary: var(--en-scene);
+  --en-primary-vivid: var(--en-scene-vivid);
+  --en-primary-soft: var(--en-scene-soft);
+  --en-primary-border: var(--en-scene-border);
+  --en-primary-ink: var(--en-scene-fg);
+  --en-primary-text-soft: var(--en-scene-text);
+}
+
+/* Dark scene overrides */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-scene="today"],
+  :root:not([data-theme="light"]) [data-scene="today"] {
+    --en-scene: #60A5FA;
+    --en-scene-vivid: #60A5FA;
+    --en-scene-hover: #93C5FD;
+    --en-scene-soft: #16233E;
+    --en-scene-border: #2A4370;
+    --en-scene-fg: #0B1528;
+    --en-scene-text: #93C5FD;
+    --en-scene-banner-bg: linear-gradient(135deg, #16233E 0%, #13283B 65%, #231E2A 100%);
+  }
+
+  :root:not([data-theme="light"])[data-scene="inbox"],
+  :root:not([data-theme="light"]) [data-scene="inbox"] {
+    --en-scene: #2DD4BF;
+    --en-scene-vivid: #2DD4BF;
+    --en-scene-hover: #5EEAD4;
+    --en-scene-soft: #102A29;
+    --en-scene-border: #1F5B57;
+    --en-scene-fg: #062320;
+    --en-scene-text: #5EEAD4;
+    --en-scene-banner-bg: linear-gradient(135deg, #102A29 0%, #132538 100%);
+  }
+
+  :root:not([data-theme="light"])[data-scene="notes"],
+  :root:not([data-theme="light"]) [data-scene="notes"] {
+    --en-scene: #A78BFA;
+    --en-scene-vivid: #A78BFA;
+    --en-scene-hover: #C4B5FD;
+    --en-scene-soft: #23193A;
+    --en-scene-border: #463273;
+    --en-scene-fg: #170C30;
+    --en-scene-text: #C4B5FD;
+    --en-scene-banner-bg: linear-gradient(135deg, #23193A 0%, #2C182F 100%);
+  }
+}
+
+:root[data-theme="dark"][data-scene="today"],
+:root[data-theme="dark"] [data-scene="today"] {
+  --en-scene: #60A5FA;
+  --en-scene-vivid: #60A5FA;
+  --en-scene-hover: #93C5FD;
+  --en-scene-soft: #16233E;
+  --en-scene-border: #2A4370;
+  --en-scene-fg: #0B1528;
+  --en-scene-text: #93C5FD;
+  --en-scene-banner-bg: linear-gradient(135deg, #16233E 0%, #13283B 65%, #231E2A 100%);
+}
+
+:root[data-theme="dark"][data-scene="inbox"],
+:root[data-theme="dark"] [data-scene="inbox"] {
+  --en-scene: #2DD4BF;
+  --en-scene-vivid: #2DD4BF;
+  --en-scene-hover: #5EEAD4;
+  --en-scene-soft: #102A29;
+  --en-scene-border: #1F5B57;
+  --en-scene-fg: #062320;
+  --en-scene-text: #5EEAD4;
+  --en-scene-banner-bg: linear-gradient(135deg, #102A29 0%, #132538 100%);
+}
+
+:root[data-theme="dark"][data-scene="notes"],
+:root[data-theme="dark"] [data-scene="notes"] {
+  --en-scene: #A78BFA;
+  --en-scene-vivid: #A78BFA;
+  --en-scene-hover: #C4B5FD;
+  --en-scene-soft: #23193A;
+  --en-scene-border: #463273;
+  --en-scene-fg: #170C30;
+  --en-scene-text: #C4B5FD;
+  --en-scene-banner-bg: linear-gradient(135deg, #23193A 0%, #2C182F 100%);
+}
+
+/* Forced Colors Mode safety fallback */
 @media (forced-colors: active) {
   :root {
     --en-bg: Canvas;
     --en-surface: Canvas;
+    --en-surface-elevated: Canvas;
+    --en-surface-subtle: Canvas;
     --en-surface-2: Canvas;
     --en-surface-hover: Canvas;
+    --en-text: CanvasText;
+    --en-text-secondary: CanvasText;
+    --en-text-muted: GrayText;
     --en-ink: CanvasText;
     --en-ink-secondary: CanvasText;
     --en-muted: GrayText;
     --en-border: ButtonBorder;
     --en-border-strong: CanvasText;
+    --en-scene: Highlight;
+    --en-scene-vivid: Highlight;
+    --en-scene-fg: HighlightText;
+    --en-scene-soft: Canvas;
+    --en-scene-border: Highlight;
     --en-primary: Highlight;
     --en-primary-vivid: Highlight;
     --en-primary-soft: Canvas;

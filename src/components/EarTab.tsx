@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { Check } from 'lucide-react';
+import type { SceneKey } from '../lib/colors';
 import type { DockEdge } from '../types';
 import { EarBookmarkIcon } from './ColorIcons';
 
@@ -9,6 +10,7 @@ export interface EarTabProps {
   yRatio: number;
   remainingCount: number;
   triageCount?: number;
+  activeScene?: SceneKey;
   hoverToOpen?: boolean;
   isDrawerOpen?: boolean;
   standalone?: boolean;
@@ -32,6 +34,7 @@ export function EarTab({
   yRatio,
   remainingCount,
   triageCount = 0,
+  activeScene = 'today',
   hoverToOpen = false,
   isDrawerOpen = false,
   standalone = false,
@@ -69,14 +72,10 @@ export function EarTab({
   const handlePointerEnter = () => {
     if (!hoverToOpen || isDrawerOpen || isDragging) return;
     clearHoverTimer();
-    hoverTimerRef.current = window.setTimeout(() => {
-      onOpen();
-    }, HOVER_OPEN_DELAY_MS);
+    hoverTimerRef.current = window.setTimeout(() => onOpen(), HOVER_OPEN_DELAY_MS);
   };
 
-  const handlePointerLeave = () => {
-    clearHoverTimer();
-  };
+  const handlePointerLeave = () => clearHoverTimer();
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
@@ -151,8 +150,8 @@ export function EarTab({
     ? 'rounded-l-2xl rounded-r-none border-r-0'
     : 'rounded-r-2xl rounded-l-none border-l-0';
   const peekTranslate = isRight
-    ? 'translate-x-[6px] hover:translate-x-0 focus-visible:translate-x-0'
-    : '-translate-x-[6px] hover:translate-x-0 focus-visible:translate-x-0';
+    ? 'translate-x-[5px] hover:translate-x-0 focus-visible:translate-x-0'
+    : '-translate-x-[5px] hover:translate-x-0 focus-visible:translate-x-0';
 
   const containerClass = standalone
     ? 'fixed inset-0 flex items-center justify-center'
@@ -161,6 +160,7 @@ export function EarTab({
   return (
     <>
       <div
+        data-scene={activeScene}
         className={containerClass}
         style={
           standalone
@@ -182,7 +182,6 @@ export function EarTab({
           onPointerCancel={finishDrag}
           onKeyDown={handleKeyDown}
           onClick={(e) => {
-            // Keyboard activation (Enter / Space) produces detail === 0
             if (e.detail === 0) onOpen();
           }}
           aria-label={`展开 EdgeNote 贴边抽屉，今日剩余 ${remainingCount} 项待办${
@@ -191,12 +190,11 @@ export function EarTab({
           aria-expanded={isDrawerOpen}
           className={[
             'group relative flex flex-col items-center gap-2 overflow-hidden',
-            'border border-en-border-strong/70 bg-en-surface py-3 px-2.5',
-            'shadow-ear en-press select-none',
+            'border border-en-border bg-en-surface py-3 shadow-ear en-press select-none',
             roundedClass,
             standalone ? '' : peekTranslate,
             isDragging ? 'cursor-grabbing scale-[1.03]' : 'cursor-grab',
-            isRight ? 'pl-3 pr-2' : 'pr-3 pl-2',
+            isRight ? 'pl-2.5 pr-3' : 'pr-2.5 pl-3',
           ].join(' ')}
           style={{
             touchAction: 'none',
@@ -206,30 +204,24 @@ export function EarTab({
               : 'transform 180ms var(--en-ease-tactile), box-shadow 180ms ease, background-color 160ms ease',
           }}
         >
-          {/* Vibrant multi-color vertical book-tab strip */}
+          {/* Scene-synced sleek vertical accent strip */}
           <span
             aria-hidden="true"
             className={`absolute top-0 bottom-0 w-1.5 ${isRight ? 'right-0' : 'left-0'}`}
-            style={{
-              backgroundImage:
-                'linear-gradient(180deg, var(--en-primary-vivid) 0%, var(--en-amber-vivid) 25%, var(--en-emerald-vivid) 52%, var(--en-sky-vivid) 76%, var(--en-violet-vivid) 100%)',
-            }}
+            style={{ backgroundColor: 'var(--en-scene-vivid)' }}
           />
 
-          {/* Decorative mini layered bookmark icon */}
           <span className="transition-transform duration-150 group-hover:scale-110">
             <EarBookmarkIcon size={20} />
           </span>
 
-          {/* Remaining count badge (or emerald check when clear) */}
           {remainingCount > 0 ? (
             <span
-              className="flex min-w-[24px] min-h-[24px] items-center justify-center rounded-full px-1.5 text-xs font-bold leading-none border"
+              className="flex min-w-[24px] min-h-[24px] items-center justify-center rounded-full px-1.5 text-xs font-bold leading-none tabular-nums"
               style={{
-                backgroundColor: 'var(--en-primary)',
-                color: 'var(--en-primary-ink)',
-                borderColor: 'var(--en-primary-border)',
-                boxShadow: '0 0 12px color-mix(in oklab, var(--en-primary-vivid) 42%, transparent)',
+                backgroundColor: 'var(--en-scene)',
+                color: 'var(--en-scene-fg)',
+                boxShadow: '0 0 12px color-mix(in oklab, var(--en-scene-vivid) 36%, transparent)',
               }}
             >
               {remainingCount > 99 ? '99+' : remainingCount}
@@ -248,24 +240,17 @@ export function EarTab({
             </span>
           )}
 
-          {/* Optional warm amber triage dot */}
           {triageCount > 0 ? (
             <span
-              className="flex items-center gap-0.5 rounded-full border px-1 py-0.5 text-[10px] font-semibold leading-none"
-              style={{
-                backgroundColor: 'var(--en-amber-soft)',
-                color: 'var(--en-amber)',
-                borderColor: 'var(--en-amber-border)',
-              }}
+              className="flex items-center gap-0.5 rounded-full border border-en-border bg-en-surface-subtle px-1.5 py-0.5 text-[10px] font-semibold leading-none text-en-text-secondary tabular-nums"
             >
               <span>晨</span>
               <span>{triageCount}</span>
             </span>
           ) : null}
 
-          {/* Vertical tactile brand label */}
           <span
-            className="text-[10px] font-semibold tracking-widest text-en-muted group-hover:text-en-ink"
+            className="text-[10px] font-semibold tracking-widest text-en-muted group-hover:text-en-text"
             style={{ writingMode: 'vertical-rl' }}
           >
             贴边
@@ -273,7 +258,6 @@ export function EarTab({
         </button>
       </div>
 
-      {/* Screen reader polite live region for position updates */}
       <div className="sr-only" aria-live="polite">
         {liveMessage}
       </div>

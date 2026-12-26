@@ -16,11 +16,10 @@ export interface ReportModalProps {
 type ReportRange = 'today' | 'week';
 
 function getWeekBounds(ymd: string): { start: string; end: string } {
-  const dow = getWeekdayFromYmd(ymd); // 0=Sun..6=Sat
-  const iso = (dow + 6) % 7; // Mon=0..Sun=6
+  const dow = getWeekdayFromYmd(ymd);
+  const iso = (dow + 6) % 7;
   const start = addDaysYmd(ymd, -iso);
-  const end = addDaysYmd(start, 6);
-  return { start, end };
+  return { start, end: addDaysYmd(start, 6) };
 }
 
 export function ReportModal({
@@ -31,30 +30,23 @@ export function ReportModal({
 }: ReportModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const [range, setRange] = useState<ReportRange>('today');
   const [format, setFormat] = useState<ReportFormat>(defaultFormat);
   const [content, setContent] = useState('');
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    setFormat(defaultFormat);
-  }, [defaultFormat, open]);
+  useEffect(() => { setFormat(defaultFormat); }, [defaultFormat, open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  // Native close event + Safari light-dismiss fallback
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -67,22 +59,13 @@ export function ReportModal({
 
     const isOutside = (e: PointerEvent) => {
       const r = dialog.getBoundingClientRect();
-      return (
-        e.clientX < r.left ||
-        e.clientX > r.right ||
-        e.clientY < r.top ||
-        e.clientY > r.bottom
-      );
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
 
     let pressedOutside = false;
-    const onPointerDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e);
-    };
+    const onPointerDown = (e: PointerEvent) => { pressedOutside = isOutside(e); };
     const onPointerUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e)) {
-        dialog.close();
-      }
+      if (pressedOutside && isOutside(e)) dialog.close();
       pressedOutside = false;
     };
 
@@ -103,10 +86,10 @@ export function ReportModal({
     };
   }, []);
 
-  const dateBounds = useMemo(() => {
-    if (range === 'today') return { start: logicalToday, end: logicalToday };
-    return getWeekBounds(logicalToday);
-  }, [range, logicalToday]);
+  const dateBounds = useMemo(
+    () => (range === 'today' ? { start: logicalToday, end: logicalToday } : getWeekBounds(logicalToday)),
+    [range, logicalToday]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -114,9 +97,7 @@ export function ReportModal({
     void generateReport(dateBounds.start, dateBounds.end, format).then((text) => {
       if (active) setContent(text);
     });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [open, dateBounds.start, dateBounds.end, format]);
 
   const handleCopy = async () => {
@@ -143,34 +124,31 @@ export function ReportModal({
       aria-labelledby={titleId}
       className="w-[min(92vw,460px)] overflow-hidden"
     >
-      <div className="flex max-h-[86vh] flex-col bg-en-surface text-en-ink">
-        {/* Decorative cut-paper sunrise report banner */}
-        <div className="relative h-32 w-full overflow-hidden border-b border-en-border bg-en-surface-2">
+      <div className="flex max-h-[86vh] flex-col bg-en-surface text-en-text">
+        {/* Modern vivid storybook panoramic sunrise report banner */}
+        <div className="relative h-36 w-full overflow-hidden border-b border-en-border bg-en-surface-subtle">
           <img
             src={reportBannerUrl}
-            alt="层叠彩纸山丘与日出彩带横幅插画"
-            className="h-full w-full object-cover dark:brightness-90 dark:contrast-105"
+            alt="现代明快的彩色山丘与日出彩带横幅插画"
+            className="h-full w-full object-cover"
           />
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="关闭日报与周报窗口"
-            className="en-press absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-en-border bg-en-surface/90 text-en-ink shadow-sm hover:bg-en-surface"
+            className="en-press absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-en-border bg-en-surface/90 text-en-text shadow-sm hover:bg-en-surface"
           >
             <X size={16} aria-hidden="true" />
           </button>
-          <div
-            className="absolute bottom-2.5 left-3 flex items-center gap-2 rounded-full border border-en-border/80 bg-en-surface/90 px-3 py-1 shadow-sm"
-          >
+          <div className="absolute bottom-2.5 left-3 flex items-center gap-2 rounded-full border border-en-border/80 bg-en-surface/90 px-3 py-1 shadow-sm backdrop-blur-sm">
             <ReportSparkleIcon size={18} />
-            <h1 id={titleId} className="text-sm font-bold text-en-ink">
+            <h1 id={titleId} className="text-sm font-bold text-en-text">
               日报 / 周报导出
             </h1>
           </div>
         </div>
 
         <div className="en-scroll space-y-3 p-4">
-          {/* Controls row */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-xl border border-en-border bg-en-bg p-0.5" role="group" aria-label="统计范围">
               <button
@@ -178,10 +156,11 @@ export function ReportModal({
                 aria-pressed={range === 'today'}
                 onClick={() => setRange('today')}
                 className="en-press rounded-lg px-3 py-1 text-xs font-bold"
-                style={{
-                  backgroundColor: range === 'today' ? 'var(--en-tag-coral-soft)' : 'transparent',
-                  color: range === 'today' ? 'var(--en-tag-coral-text)' : 'var(--en-muted)',
-                }}
+                style={
+                  range === 'today'
+                    ? { backgroundColor: 'var(--en-scene-soft)', color: 'var(--en-scene-text)' }
+                    : { backgroundColor: 'transparent', color: 'var(--en-muted)' }
+                }
               >
                 今日小结
               </button>
@@ -190,10 +169,11 @@ export function ReportModal({
                 aria-pressed={range === 'week'}
                 onClick={() => setRange('week')}
                 className="en-press rounded-lg px-3 py-1 text-xs font-bold"
-                style={{
-                  backgroundColor: range === 'week' ? 'var(--en-sky-soft)' : 'transparent',
-                  color: range === 'week' ? 'var(--en-sky)' : 'var(--en-muted)',
-                }}
+                style={
+                  range === 'week'
+                    ? { backgroundColor: 'var(--en-scene-soft)', color: 'var(--en-scene-text)' }
+                    : { backgroundColor: 'transparent', color: 'var(--en-muted)' }
+                }
               >
                 本周汇总
               </button>
@@ -205,10 +185,11 @@ export function ReportModal({
                 aria-pressed={format === 'markdown'}
                 onClick={() => setFormat('markdown')}
                 className="en-press rounded-lg px-2.5 py-1 text-xs font-bold"
-                style={{
-                  backgroundColor: format === 'markdown' ? 'var(--en-violet-soft)' : 'transparent',
-                  color: format === 'markdown' ? 'var(--en-violet)' : 'var(--en-muted)',
-                }}
+                style={
+                  format === 'markdown'
+                    ? { backgroundColor: 'var(--en-scene-soft)', color: 'var(--en-scene-text)' }
+                    : { backgroundColor: 'transparent', color: 'var(--en-muted)' }
+                }
               >
                 Markdown
               </button>
@@ -217,17 +198,17 @@ export function ReportModal({
                 aria-pressed={format === 'plain'}
                 onClick={() => setFormat('plain')}
                 className="en-press rounded-lg px-2.5 py-1 text-xs font-bold"
-                style={{
-                  backgroundColor: format === 'plain' ? 'var(--en-emerald-soft)' : 'transparent',
-                  color: format === 'plain' ? 'var(--en-emerald)' : 'var(--en-muted)',
-                }}
+                style={
+                  format === 'plain'
+                    ? { backgroundColor: 'var(--en-scene-soft)', color: 'var(--en-scene-text)' }
+                    : { backgroundColor: 'transparent', color: 'var(--en-muted)' }
+                }
               >
                 纯文本
               </button>
             </div>
           </div>
 
-          {/* Monospace report preview */}
           <div className="rounded-2xl border border-en-border bg-en-bg p-3">
             <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-en-muted tabular-nums">
               <FileText size={12} aria-hidden="true" />
@@ -237,17 +218,16 @@ export function ReportModal({
                   : `${dateBounds.start} ~ ${dateBounds.end}`}
               </span>
             </div>
-            <pre className="en-scroll max-h-56 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-en-ink">
+            <pre className="en-scroll max-h-56 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-en-text">
               {content || '正在整理当期进展…'}
             </pre>
           </div>
 
-          {/* Footer copy button */}
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="en-press rounded-xl border border-en-border bg-en-bg px-3 py-1.5 text-xs font-semibold text-en-ink-2 hover:bg-en-surface-2"
+              className="en-press rounded-xl border border-en-border bg-en-bg px-3 py-1.5 text-xs font-semibold text-en-text-secondary hover:bg-en-surface-subtle"
             >
               关闭
             </button>
@@ -255,11 +235,19 @@ export function ReportModal({
               type="button"
               onClick={() => void handleCopy()}
               className="en-press inline-flex min-w-[116px] items-center justify-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold"
-              style={{
-                backgroundColor: copied ? 'var(--en-emerald-soft)' : 'var(--en-primary)',
-                color: copied ? 'var(--en-emerald)' : 'var(--en-primary-ink)',
-                borderColor: copied ? 'var(--en-emerald-border)' : 'transparent',
-              }}
+              style={
+                copied
+                  ? {
+                      backgroundColor: 'var(--en-emerald-soft)',
+                      color: 'var(--en-emerald)',
+                      borderColor: 'var(--en-emerald-border)',
+                    }
+                  : {
+                      backgroundColor: 'var(--en-scene)',
+                      color: 'var(--en-scene-fg)',
+                      borderColor: 'transparent',
+                    }
+              }
             >
               {copied ? (
                 <>

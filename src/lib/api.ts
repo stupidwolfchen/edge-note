@@ -51,18 +51,44 @@ const SAMPLE_PALETTE_SVG_DATA_URI =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="168" viewBox="0 0 420 168">
-      <rect width="420" height="168" rx="14" fill="#FFF7EC"/>
-      <circle cx="38" cy="36" r="16" fill="#FFE6DC"/>
-      <rect x="24" y="54" width="66" height="86" rx="10" fill="#FF6B4A"/>
-      <rect x="100" y="38" width="66" height="102" rx="10" fill="#F59E0B"/>
-      <rect x="176" y="60" width="66" height="80" rx="10" fill="#10B981"/>
-      <rect x="252" y="44" width="66" height="96" rx="10" fill="#3B82F6"/>
-      <rect x="328" y="52" width="66" height="88" rx="10" fill="#8B5CF6"/>
-      <circle cx="57" cy="96" r="10" fill="#FFF7EC" opacity="0.55"/>
-      <circle cx="133" cy="88" r="10" fill="#FFF7EC" opacity="0.55"/>
-      <circle cx="209" cy="100" r="10" fill="#FFF7EC" opacity="0.55"/>
-      <circle cx="285" cy="92" r="10" fill="#FFF7EC" opacity="0.55"/>
-      <circle cx="361" cy="96" r="10" fill="#FFF7EC" opacity="0.55"/>
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#EFF6FF"/>
+          <stop offset="50%" stop-color="#F5F3FF"/>
+          <stop offset="100%" stop-color="#ECFDF5"/>
+        </linearGradient>
+        <linearGradient id="c1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#60A5FA"/>
+          <stop offset="100%" stop-color="#2563EB"/>
+        </linearGradient>
+        <linearGradient id="c2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#5EEAD4"/>
+          <stop offset="100%" stop-color="#0D9488"/>
+        </linearGradient>
+        <linearGradient id="c3" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#A78BFA"/>
+          <stop offset="100%" stop-color="#7C3AED"/>
+        </linearGradient>
+        <linearGradient id="c4" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FDE047"/>
+          <stop offset="100%" stop-color="#F59E0B"/>
+        </linearGradient>
+        <linearGradient id="c5" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FB923C"/>
+          <stop offset="100%" stop-color="#F43F5E"/>
+        </linearGradient>
+      </defs>
+      <rect width="420" height="168" rx="16" fill="url(#bg)"/>
+      <rect x="24" y="40" width="66" height="96" rx="14" fill="url(#c1)"/>
+      <rect x="100" y="28" width="66" height="108" rx="14" fill="url(#c2)"/>
+      <rect x="176" y="48" width="66" height="88" rx="14" fill="url(#c3)"/>
+      <rect x="252" y="34" width="66" height="102" rx="14" fill="url(#c4)"/>
+      <rect x="328" y="44" width="66" height="92" rx="14" fill="url(#c5)"/>
+      <circle cx="57" cy="64" r="9" fill="#FFFFFF" opacity="0.45"/>
+      <circle cx="133" cy="52" r="9" fill="#FFFFFF" opacity="0.45"/>
+      <circle cx="209" cy="72" r="9" fill="#FFFFFF" opacity="0.45"/>
+      <circle cx="285" cy="58" r="9" fill="#FFFFFF" opacity="0.45"/>
+      <circle cx="361" cy="68" r="9" fill="#FFFFFF" opacity="0.45"/>
     </svg>`
   );
 
@@ -292,12 +318,12 @@ function createSeedData(): MockStoreData {
   const notes: StickyNote[] = [
     {
       id: 'note-seed-1',
-      title: '手账灵感 · 本周色彩搭配板',
+      title: '便签灵感 · 现代 vivid 色板',
       body: [
-        '珊瑚橘配奶油黄，做早间重点提醒很有精神',
-        '薄荷绿搭配深松石文字，适合完成态与轻复盘',
-        '准备一套青釉彩瓷色板给喜欢清冷感的同学',
-        '记得把这三张贴纸截图贴到评审稿封面',
+        '晴空蓝配清爽白底，作为今日视图的专注主色',
+        '薄荷青绿给收集箱一种轻盈、随时落笔的呼吸感',
+        '亮紫搭配柔雾渐变，让灵感便签自然跳脱出来',
+        '记得把这组色卡截图贴到评审稿封面',
         '![](assets/seed-palette.svg)',
       ].join('\n'),
       tags: ['灵感', '设计'],
