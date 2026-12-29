@@ -6,12 +6,17 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 
+use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::merge::{is_cloud_conflict_filename, merge_note, merge_preferences, merge_task};
 use crate::model::{BackupSummary, EdgeNoteError, Result, SchemaMeta, StickyNote, SyncedPreferences, Task};
-use crate::storage::{atomic_write_bytes, atomic_write_json};
+use crate::storage::{atomic_replace_file, atomic_write_bytes, atomic_write_json};
+
+static EXPORT_TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn should_skip_file(name: &str) -> bool {
     name.contains(".tmp.") || is_cloud_conflict_filename(name)
@@ -39,8 +44,13 @@ pub fn export_full_archive(sync_root: &Path, zip_path: &Path) -> Result<BackupSu
         }
     }
 
+    let epoch_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let seq = EXPORT_TMP_COUNTER.fetch_add(1, AtomicOrdering::Relaxed);
     let tmp_name = format!(
-        "{}.tmp.export",
+        "{}.tmp.export.{epoch_ms}.{seq}",
         zip_path
             .file_name()
             .and_then(|n| n.to_str())
@@ -148,7 +158,7 @@ pub fn export_full_archive(sync_root: &Path, zip_path: &Path) -> Result<BackupSu
     finished_file.sync_all()?;
     drop(finished_file);
 
-    if let Err(err) = fs::rename(&tmp_path, zip_path) {
+    if let Err(err) = atomic_replace_file(&tmp_path, zip_path) {
         let _ = fs::remove_file(&tmp_path);
         return Err(EdgeNoteError::Io(err));
     }

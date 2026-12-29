@@ -20,6 +20,7 @@ import {
   exportFullArchive,
   importFullArchive,
   isTauriEnv,
+  setNativeDialogOpen,
   triggerSyncNow,
   updateLocalDeviceState,
   updatePreferences,
@@ -127,10 +128,16 @@ export function SettingsPanel({
       let targetPath = `edgenote-backup-${new Date().toISOString().slice(0, 10)}.zip`;
       if (isTauriEnv()) {
         const dialogMod = await import('@tauri-apps/plugin-dialog');
-        const chosen = await dialogMod.save({
-          defaultPath: targetPath,
-          filters: [{ name: 'EdgeNote Backup', extensions: ['zip'] }],
-        });
+        await setNativeDialogOpen(true);
+        let chosen: string | null = null;
+        try {
+          chosen = await dialogMod.save({
+            defaultPath: targetPath,
+            filters: [{ name: 'EdgeNote Backup', extensions: ['zip'] }],
+          });
+        } finally {
+          await setNativeDialogOpen(false);
+        }
         if (!chosen) return;
         targetPath = chosen;
       }
@@ -146,10 +153,16 @@ export function SettingsPanel({
       let targetPath = 'edgenote-backup.zip';
       if (isTauriEnv()) {
         const dialogMod = await import('@tauri-apps/plugin-dialog');
-        const chosen = await dialogMod.open({
-          multiple: false,
-          filters: [{ name: 'EdgeNote Backup', extensions: ['zip'] }],
-        });
+        await setNativeDialogOpen(true);
+        let chosen: string | string[] | null = null;
+        try {
+          chosen = await dialogMod.open({
+            multiple: false,
+            filters: [{ name: 'EdgeNote Backup', extensions: ['zip'] }],
+          });
+        } finally {
+          await setNativeDialogOpen(false);
+        }
         if (!chosen || typeof chosen !== 'string') return;
         targetPath = chosen;
       }

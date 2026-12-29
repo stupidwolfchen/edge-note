@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -10,6 +10,8 @@ use edgenote_core::{
 };
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
+#[cfg(not(target_os = "macos"))]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
@@ -22,6 +24,11 @@ mod window_sticky;
 
 const EVENT_DRAWER_FOCUS_CAPTURE: &str = "drawer-focus-capture";
 const EVENT_WORKSPACE_UPDATED: &str = "workspace-updated";
+
+/// Monotonic debounce counter for sticky window drag persistence so dragging a sticky
+/// does not hammer disk I/O 60-120 times/sec (preventing Windows sharing violations).
+static STICKY_MOVE_DEBOUNCE_EPOCH: AtomicU64 = AtomicU64::new(0);
+const STICKY_MOVE_DEBOUNCE_MS: u64 = 220;
 
 pub struct AppState {
     pub engine: Mutex<EdgeNoteEngine>,
@@ -126,18 +133,34 @@ fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let menu = Menu::with_items(app, &[&toggle_item, &quit_item])?;
 
     let icon = Image::from_bytes(include_bytes!("../icons/tray-icon.png"))?;
-    let _tray = TrayIconBuilder::with_id("edgenote-tray")
+    let builder = TrayIconBuilder::with_id("edgenote-tray")
         .icon(icon)
         .tooltip("EdgeNote")
         .menu(&menu)
-        .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "toggle_drawer" => toggle_drawer_from_host(app, false),
             "quit" => app.exit(0),
             _ => {}
-        })
-        .build(app)?;
+        });
 
+    #[cfg(target_os = "macos")]
+    let builder = builder.show_menu_on_left_click(true);
+
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder
+        .show_menu_on_left_click(false)
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                toggle_drawer_from_host(tray.app_handle(), false);
+            }
+        });
+
+    let _tray = builder.build(app)?;
     Ok(())
 }
 
@@ -172,6 +195,19 @@ fn persist_sticky_bounds(app: &AppHandle, label: &str) {
             ..Default::default()
         });
     };
+}
+
+fn schedule_persist_sticky_bounds(app: &AppHandle, label: &str) {
+    let epoch = STICKY_MOVE_DEBOUNCE_EPOCH.fetch_add(1, Ordering::SeqCst) + 1;
+    let app_handle = app.clone();
+    let label_owned = label.to_string();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(STICKY_MOVE_DEBOUNCE_MS));
+        if STICKY_MOVE_DEBOUNCE_EPOCH.load(Ordering::SeqCst) != epoch {
+            return;
+        }
+        persist_sticky_bounds(&app_handle, &label_owned);
+    });
 }
 
 fn restore_pinned_stickies_async(app: AppHandle) {
@@ -239,6 +275,9 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
             let app_data_dir = app.path().app_data_dir()?;
             let default_sync_root = app_data_dir.join("workspace");
             let engine = EdgeNoteEngine::open(&default_sync_root, &app_data_dir)
@@ -262,7 +301,10 @@ pub fn run() {
             });
 
             if let Some(drawer_win) = app.get_webview_window(window_drawer::DRAWER_WINDOW_LABEL) {
-                platform::configure_drawer_window(&drawer_win);
+                platform::configure_drawer_window(
+                    &drawer_win,
+                    initial_drawer_state == DrawerState::Ear,
+                );
             }
             let _ = window_drawer::apply_drawer_state(
                 app.handle(),
@@ -287,6 +329,9 @@ pub fn run() {
             let label = window.label();
             match event {
                 WindowEvent::Focused(false) if label == window_drawer::DRAWER_WINDOW_LABEL => {
+                    if window_drawer::should_ignore_drawer_blur() {
+                        return;
+                    }
                     let app = window.app_handle();
                     let state = app.state::<AppState>();
                     let should_collapse = {
@@ -323,7 +368,7 @@ pub fn run() {
                     }
                 }
                 WindowEvent::Moved(_) if label.starts_with("sticky-") => {
-                    persist_sticky_bounds(window.app_handle(), label);
+                    schedule_persist_sticky_bounds(window.app_handle(), label);
                 }
                 _ => {}
             }
@@ -352,6 +397,8 @@ pub fn run() {
             commands::import_full_archive,
             commands::update_preferences,
             commands::update_local_device_state,
+            commands::set_native_dialog_open,
+            commands::is_foreground_fullscreen,
         ])
         .run(tauri::generate_context!())
         .expect("error while running EdgeNote");

@@ -1,5 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
+use std::sync::atomic::AtomicU64;
+#[cfg(not(target_os = "macos"))]
+use tauri::{LogicalPosition, LogicalSize};
 use tauri::WebviewWindow;
 
 #[cfg(target_os = "linux")]
@@ -81,31 +84,72 @@ pub fn open_external_url(url: &str) -> Result<Child, String> {
 }
 
 /// Applies OS-specific floating / non-activating / shadowless tuning to the edge drawer window.
-pub fn configure_drawer_window(window: &WebviewWindow) {
+pub fn configure_drawer_window(window: &WebviewWindow, non_activating: bool) {
     #[cfg(target_os = "macos")]
-    macos::configure_floating_window(window);
+    macos::configure_floating_window(window, non_activating);
     #[cfg(target_os = "windows")]
-    windows::configure_floating_window(window);
+    windows::configure_floating_window(window, non_activating);
     #[cfg(target_os = "linux")]
-    linux::configure_floating_window(window);
+    linux::configure_floating_window(window, non_activating);
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+    let _ = (window, non_activating);
+}
+
+/// Applies OS-specific floating / non-activating / shadowless tuning to a tear-off sticky window.
+pub fn configure_sticky_window(window: &WebviewWindow) {
+    #[cfg(target_os = "macos")]
+    macos::configure_floating_window(window, true);
+    #[cfg(target_os = "windows")]
+    windows::configure_floating_window(window, true);
+    #[cfg(target_os = "linux")]
+    linux::configure_floating_window(window, true);
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     let _ = window;
 }
 
-/// Applies OS-specific floating / shadowless tuning to a tear-off sticky window.
-pub fn configure_sticky_window(window: &WebviewWindow) {
+/// Applies drawer geometry, activation mode, and visibility using platform-optimal primitives
+/// (atomic Cocoa `setFrame_display` with epoch guard on macOS; `WS_EX_NOACTIVATE` + Tauri
+/// logical sizing on Windows/Linux).
+#[allow(clippy::too_many_arguments)]
+pub fn apply_drawer_frame(
+    window: &WebviewWindow,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    non_activating: bool,
+    focus: bool,
+    epoch: u64,
+    epoch_counter: &'static AtomicU64,
+) {
     #[cfg(target_os = "macos")]
-    macos::configure_floating_window(window);
-    #[cfg(target_os = "windows")]
-    windows::configure_floating_window(window);
-    #[cfg(target_os = "linux")]
-    linux::configure_floating_window(window);
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    let _ = window;
+    {
+        macos::apply_drawer_frame(
+            window,
+            x,
+            y,
+            width,
+            height,
+            non_activating,
+            focus,
+            epoch,
+            epoch_counter,
+        );
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (epoch, epoch_counter);
+        configure_drawer_window(window, non_activating);
+        let _ = window.set_size(LogicalSize::new(width, height));
+        let _ = window.set_position(LogicalPosition::new(x, y));
+        let _ = window.show();
+        if focus && !non_activating {
+            let _ = window.set_focus();
+        }
+    }
 }
 
 /// Checks whether the foreground app appears to be occupying a fullscreen space/window.
-#[allow(dead_code)]
 pub fn is_foreground_fullscreen() -> bool {
     #[cfg(target_os = "macos")]
     {

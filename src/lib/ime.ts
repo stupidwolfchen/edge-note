@@ -8,15 +8,21 @@ export interface ImeGuardState {
   lastCompositionEndAt: number;
 }
 
+function nowMs(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
 export function isImeKeyEvent(
   event: KeyboardEvent | ReactKeyboardEvent,
   state?: Partial<ImeGuardState>,
-  now: number = Date.now()
+  now: number = nowMs()
 ): boolean {
   const native =
     'nativeEvent' in event ? event.nativeEvent : event;
   if (state?.isComposing) return true;
-  if (native.isComposing) return true;
+  if (native.isComposing || native.key === 'Process') return true;
   const legacyCode =
     (native as KeyboardEvent & { keyCode?: number; which?: number }).keyCode ??
     (native as KeyboardEvent & { which?: number }).which;
@@ -45,8 +51,8 @@ export interface ImeGuard {
 
 /**
  * Mandatory CJK IME guard for every Enter / Escape handler.
- * Blocks premature submit/close while composing, on keyCode 229,
- * and during a 40ms post-composition window (Safari/WebKit timing quirk).
+ * Blocks premature submit/close while composing, on key === 'Process' / keyCode 229,
+ * and during a 40ms post-composition window (macOS WKWebView / Windows WebView2 timing quirk).
  */
 export function useImeGuard(): ImeGuard {
   const isComposingRef = useRef(false);
@@ -58,15 +64,19 @@ export function useImeGuard(): ImeGuard {
 
   const onCompositionEnd = useCallback<CompositionEventHandler<HTMLElement>>(() => {
     isComposingRef.current = false;
-    lastCompositionEndAtRef.current = Date.now();
+    lastCompositionEndAtRef.current = nowMs();
   }, []);
 
   const shouldIgnoreKeyEvent = useCallback(
     (event: KeyboardEvent | ReactKeyboardEvent) =>
-      isImeKeyEvent(event, {
-        isComposing: isComposingRef.current,
-        lastCompositionEndAt: lastCompositionEndAtRef.current,
-      }),
+      isImeKeyEvent(
+        event,
+        {
+          isComposing: isComposingRef.current,
+          lastCompositionEndAt: lastCompositionEndAtRef.current,
+        },
+        nowMs()
+      ),
     []
   );
 

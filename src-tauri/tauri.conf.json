@@ -17,7 +17,7 @@
         "title": "EdgeNote",
         "width": 344,
         "height": 640,
-        "visible": true,
+        "visible": false,
         "transparent": true,
         "decorations": false,
         "shadow": false,

@@ -1350,6 +1350,19 @@ export async function updateLocalDeviceState(
   return next;
 }
 
+export async function setNativeDialogOpen(open: boolean): Promise<void> {
+  if (isTauriEnv()) {
+    await tauriInvoke<void>('set_native_dialog_open', { open });
+  }
+}
+
+export async function isForegroundFullscreen(): Promise<boolean> {
+  if (isTauriEnv()) {
+    return tauriInvoke<boolean>('is_foreground_fullscreen');
+  }
+  return false;
+}
+
 /* ==========================================================================
    All 3 Tauri Events (with browser EventTarget + storage cross-tab fallback)
    ========================================================================== */

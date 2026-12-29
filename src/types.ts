@@ -281,6 +281,8 @@ export const IPC_COMMANDS = [
   'import_full_archive',
   'update_preferences',
   'update_local_device_state',
+  'set_native_dialog_open',
+  'is_foreground_fullscreen',
 ] as const;
 
 export type IpcCommandName = (typeof IPC_COMMANDS)[number];
