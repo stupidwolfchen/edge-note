@@ -6,8 +6,17 @@ on:
   pull_request:
 
 jobs:
+  governance:
+    name: Cross-Platform Governance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run static cross-platform governance checks
+        run: bash scripts/check-cross-platform.sh
+
   frontend:
     name: Frontend Checks (${{ matrix.os }})
+    needs: governance
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -26,6 +35,7 @@ jobs:
 
   rust:
     name: Rust & Tauri Checks (${{ matrix.os }})
+    needs: governance
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

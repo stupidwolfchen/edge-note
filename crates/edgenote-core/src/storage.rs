@@ -55,6 +55,43 @@ fn sanitize_device_id(device_id: &str) -> String {
     }
 }
 
+/// Replaces `target` with `tmp_path` atomically.
+///
+/// On Windows, `MoveFileExW` (used by `std::fs::rename`) can transiently fail with
+/// `ERROR_ACCESS_DENIED` (5) or `ERROR_SHARING_VIOLATION` (32) when antivirus or
+/// cloud-drive clients (OneDrive / Dropbox / iCloud) momentarily scan `target`.
+/// Retrying with a short bounded backoff prevents spurious write failures.
+pub(crate) fn atomic_replace_file(tmp_path: &Path, target: &Path) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        const BACKOFFS_MS: [u64; 5] = [15, 30, 50, 80, 120];
+        let mut last_err = None;
+        for (attempt, delay_ms) in std::iter::once(0u64).chain(BACKOFFS_MS).enumerate() {
+            if attempt > 0 {
+                std::thread::sleep(Duration::from_millis(delay_ms));
+            }
+            match fs::rename(tmp_path, target) {
+                Ok(()) => return Ok(()),
+                Err(err) => {
+                    let transient = matches!(
+                        err.kind(),
+                        std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::AlreadyExists
+                    ) || matches!(err.raw_os_error(), Some(5 | 32 | 33));
+                    if !transient {
+                        return Err(err);
+                    }
+                    last_err = Some(err);
+                }
+            }
+        }
+        Err(last_err.unwrap_or_else(|| std::io::Error::other("atomic rename failed")))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        fs::rename(tmp_path, target)
+    }
+}
+
 /// Writes raw bytes atomically using `<filename>.tmp.<deviceId>.<epochMs>.<seq>`,
 /// flushing via `sync_all()` before atomically renaming into `target`.
 pub fn atomic_write_bytes(target: &Path, bytes: &[u8], device_id: &str) -> Result<()> {
@@ -88,7 +125,7 @@ pub fn atomic_write_bytes(target: &Path, bytes: &[u8], device_id: &str) -> Resul
         return Err(EdgeNoteError::Io(err));
     }
 
-    if let Err(err) = fs::rename(&tmp_path, target) {
+    if let Err(err) = atomic_replace_file(&tmp_path, target) {
         let _ = fs::remove_file(&tmp_path);
         return Err(EdgeNoteError::Io(err));
     }

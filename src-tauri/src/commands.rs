@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 
-use crate::{window_drawer, window_sticky, AppState};
+use crate::{platform, window_drawer, window_sticky, AppState};
 
 const EVENT_WORKSPACE_UPDATED: &str = "workspace-updated";
 const EVENT_SYNC_STATUS_CHANGED: &str = "sync-status-changed";
@@ -611,41 +611,28 @@ pub async fn delete_note(
     Ok(())
 }
 
+enum PastedImagePayload {
+    Encoded(Vec<u8>),
+    Rgba {
+        width: u32,
+        height: u32,
+        bytes: Vec<u8>,
+    },
+}
+
 #[tauri::command]
-pub fn paste_note_image(
+pub async fn paste_note_image(
     app: AppHandle,
     state: State<'_, AppState>,
     note_id: String,
     data_url: Option<String>,
 ) -> Result<PasteNoteImageResultDto, String> {
-    let encoded_input = match data_url {
-        Some(url) if !url.trim().is_empty() => Some(decode_data_url(&url)?),
-        _ => None,
-    };
-
-    let (saved, preview_data_url) = if let Some(bytes) = encoded_input {
-        let mut engine = state.engine.lock().map_err(|e| lock_err(&e.to_string()))?;
-        let saved = engine
-            .save_note_image_bytes(&note_id, &bytes)
-            .map_err(|e| e.to_string())?;
-        if let Some(note) = engine.get_note(&note_id).cloned() {
-            if !note.body.contains(&saved.markdown_ref) {
-                let next_body = if note.body.trim().is_empty() {
-                    saved.markdown_ref.clone()
-                } else {
-                    format!("{}\n{}", note.body, saved.markdown_ref)
-                };
-                let _ = engine.upsert_note(UpsertNoteInput {
-                    id: Some(note_id.clone()),
-                    body: Some(next_body),
-                    ..Default::default()
-                });
-            }
+    // Offload OS clipboard access (arboard) and base64 decoding off the main/UI thread
+    // before acquiring any state Mutex (prevents macOS/Windows clipboard deadlocks).
+    let payload = tauri::async_runtime::spawn_blocking(move || -> Result<PastedImagePayload, String> {
+        if let Some(url) = data_url.filter(|u| !u.trim().is_empty()) {
+            return decode_data_url(&url).map(PastedImagePayload::Encoded);
         }
-        let asset_path = engine.sync_root().join(&saved.relative_path);
-        let data = read_asset_as_data_url(&asset_path, &saved.filename);
-        (saved, data)
-    } else {
         let mut clipboard = arboard::Clipboard::new()
             .map_err(|e| format!("无法访问系统剪贴板: {e}"))?;
         let img = clipboard
@@ -655,11 +642,29 @@ pub fn paste_note_image(
             .map_err(|_| "剪贴板图片宽度超出范围".to_string())?;
         let height = u32::try_from(img.height)
             .map_err(|_| "剪贴板图片高度超出范围".to_string())?;
+        Ok(PastedImagePayload::Rgba {
+            width,
+            height,
+            bytes: img.bytes.into_owned(),
+        })
+    })
+    .await
+    .map_err(|e| format!("clipboard task join error: {e}"))??;
 
+    let (saved, asset_path) = {
         let mut engine = state.engine.lock().map_err(|e| lock_err(&e.to_string()))?;
-        let saved = engine
-            .save_note_rgba_bytes(&note_id, width, height, img.bytes.as_ref())
-            .map_err(|e| e.to_string())?;
+        let saved = match payload {
+            PastedImagePayload::Encoded(bytes) => engine
+                .save_note_image_bytes(&note_id, &bytes)
+                .map_err(|e| e.to_string())?,
+            PastedImagePayload::Rgba {
+                width,
+                height,
+                bytes,
+            } => engine
+                .save_note_rgba_bytes(&note_id, width, height, &bytes)
+                .map_err(|e| e.to_string())?,
+        };
         if let Some(note) = engine.get_note(&note_id).cloned() {
             if !note.body.contains(&saved.markdown_ref) {
                 let next_body = if note.body.trim().is_empty() {
@@ -675,9 +680,16 @@ pub fn paste_note_image(
             }
         }
         let asset_path = engine.sync_root().join(&saved.relative_path);
-        let data = read_asset_as_data_url(&asset_path, &saved.filename);
-        (saved, data)
+        (saved, asset_path)
     };
+
+    let filename_for_read = saved.filename.clone();
+    let preview_data_url = tauri::async_runtime::spawn_blocking(move || {
+        read_asset_as_data_url(&asset_path, &filename_for_read)
+    })
+    .await
+    .ok()
+    .flatten();
 
     emit_workspace_updated(&app, "paste_note_image", Some(&note_id));
     Ok(PasteNoteImageResultDto {
@@ -856,7 +868,7 @@ pub fn generate_report(
 }
 
 #[tauri::command]
-pub fn configure_sync(
+pub async fn configure_sync(
     app: AppHandle,
     state: State<'_, AppState>,
     config: SyncConfigInputDto,
@@ -871,9 +883,13 @@ pub fn configure_sync(
         }
     }
 
+    let normalized_folder = config
+        .sync_folder_path
+        .map(|raw| platform::simplify_path(Path::new(&raw)).to_string_lossy().into_owned());
+
     let core_cfg = SyncConfigInput {
         backend: config.sync_backend,
-        folder_path: config.sync_folder_path,
+        folder_path: normalized_folder,
         webdav_url: config.webdav_url,
         webdav_username: config.webdav_username,
         webdav_password: config.webdav_password,
@@ -1064,32 +1080,50 @@ pub async fn trigger_sync_now(
 }
 
 #[tauri::command]
-pub fn export_full_archive(
+pub async fn export_full_archive(
     state: State<'_, AppState>,
     file_path: String,
 ) -> Result<String, String> {
-    let engine = state.engine.lock().map_err(|e| lock_err(&e.to_string()))?;
-    let summary = engine
-        .export_full_archive(&file_path)
-        .map_err(|e| e.to_string())?;
+    let sync_root = {
+        let engine = state.engine.lock().map_err(|e| lock_err(&e.to_string()))?;
+        engine.sync_root().to_path_buf()
+    };
+    let clean_target = platform::simplify_path(Path::new(&file_path));
+    let summary = tauri::async_runtime::spawn_blocking(move || {
+        edgenote_core::export_full_archive(&sync_root, &clean_target)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("export archive task join error: {e}"))??;
     Ok(summary.file_path)
 }
 
 #[tauri::command]
-pub fn import_full_archive(
+pub async fn import_full_archive(
     app: AppHandle,
     state: State<'_, AppState>,
     file_path: String,
 ) -> Result<WorkspaceSnapshot, String> {
+    let clean_source = platform::simplify_path(Path::new(&file_path));
     let snapshot = {
         let mut engine = state.engine.lock().map_err(|e| lock_err(&e.to_string()))?;
         engine
-            .import_full_archive(&file_path)
+            .import_full_archive(&clean_source)
             .map_err(|e| e.to_string())?;
         engine.get_workspace_snapshot(None)
     };
     emit_workspace_updated(&app, "import_full_archive", None);
     Ok(snapshot)
+}
+
+#[tauri::command]
+pub fn set_native_dialog_open(open: bool) {
+    window_drawer::set_native_dialog_open(open);
+}
+
+#[tauri::command]
+pub fn is_foreground_fullscreen() -> bool {
+    platform::is_foreground_fullscreen()
 }
 
 #[tauri::command]

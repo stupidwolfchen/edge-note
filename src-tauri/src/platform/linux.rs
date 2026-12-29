@@ -21,9 +21,10 @@ pub fn open_external_url(url: &str) -> Result<Child, String> {
 }
 
 /// Safe GTK/X11 floating-window fallback on Linux without invoking macOS/Windows private APIs.
-pub fn configure_floating_window(window: &WebviewWindow) {
+pub fn configure_floating_window(window: &WebviewWindow, non_activating: bool) {
     let _ = window.set_always_on_top(true);
     let _ = window.set_skip_taskbar(true);
+    let _ = window.set_focusable(!non_activating);
 }
 
 /// Linux X11/Wayland fullscreen detection fallback (returns false cleanly).

@@ -36,8 +36,8 @@ describe('api contract & browser mock fallback', () => {
     resetMockWorkspace();
   });
 
-  it('declares all 23 exact IPC commands and 3 exact Tauri events', () => {
-    expect(IPC_COMMANDS).toHaveLength(23);
+  it('declares all 25 exact IPC commands and 3 exact Tauri events', () => {
+    expect(IPC_COMMANDS).toHaveLength(25);
     expect(TAURI_EVENTS).toEqual([
       'workspace-updated',
       'sync-status-changed',
